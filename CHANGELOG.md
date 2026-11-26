@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0
+
+- `StepAction.Upload`: in Show and Auto modes the step fetches its `value` URL (`{var}` filled) and lands the file in the target's file input, then fires `input` and `change`. `validateTours` requires a URL value.
+- Recipe tours: `recipe: true` with `allowWrites: true` may click Save..., Submit, Send and Publish (when the provider passes `allowWrites`); Delete, Reset, Reject, Approve and Pay stay blocked. `allowWrites` without `recipe` is a `validateTours` / `expectValidTours` error.
+- Publish is now a write control: no tour except a recipe tour clicks it.
+- New exports: `WritePolicy`, `isForbiddenWrite`, `writePolicyOf`; `isForbiddenClick` keeps its signature.
+
 ## 1.2.3
 
 - `toTourTheme` dark accent is the first of primary 300, 400, 500, base that exists, then the text colour. Fixes kefi dark (toUiTheme primary has only 100/500/700) showing a cream Next button and ring instead of coral.

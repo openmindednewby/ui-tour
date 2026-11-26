@@ -6,7 +6,7 @@ In-app guided tours for React Native Web apps. Three modes:
 - **Show me**: a themed cursor moves to the target and clicks or types by itself, then waits for Next.
 - **Auto**: like Show me, and advances on its own every 2 s; Space pauses.
 
-Write controls (Save, Submit, Approve, Reject, Delete, Reset, Pay, Send) are never clicked. Only a tour flagged `allowSave`, in an app that passes `allowWrites`, may press a plain "Save".
+Write controls (Save, Submit, Approve, Reject, Delete, Reset, Pay, Send, Publish) are never clicked. Only a tour flagged `allowSave`, in an app that passes `allowWrites`, may press a plain "Save"; only a `recipe` tour with `allowWrites` may press Save, Submit, Send and Publish.
 
 Web only. On native (`Platform.OS !== 'web'`) the provider renders its children and the tour API does nothing.
 
@@ -113,14 +113,18 @@ import { TOURS } from '../tours';
 |---|---|
 | `target` | A testID (`open-payees`) or `{ role, name, nth?, exact?, within? }` |
 | `text` | Translation key of the caption text; `{name}` placeholders come from `vars` |
-| `action` | `StepAction.Click`, `Type` (needs `value`) or `None` |
+| `action` | `StepAction.Click`, `Type` (needs `value`), `Upload` (needs a URL `value`, `{var}` filled) or `None` |
 | `route?` | Navigates there first; `{name}` placeholders come from `vars` (`/t/{tenantSlug}/register`) |
 | `optional?` | Skipped when the target is absent |
 | `wait?` | Extra wait in ms before the step |
 
 ### Forbidden actions
 
-A click step whose target name starts with Save, Submit, Approve, Reject, Delete, Reset, Pay or Send is never performed. A plain "Save" is allowed only with `allowSave: true` on the tour and `allowWrites` on the provider. Switches, checkboxes and radios are settings, not writes.
+A click step whose target name starts with Save, Submit, Approve, Reject, Delete, Reset, Pay, Send or Publish is never performed. A plain "Save" is allowed only with `allowSave: true` on the tour and `allowWrites` on the provider. A tour with `recipe: true` and `allowWrites: true` (it builds data from scratch on a throwaway tenant) may also press Save..., Submit, Send and Publish when the provider passes `allowWrites`; Delete, Reset, Reject, Approve and Pay stay blocked. `allowWrites` on a tour without `recipe` is a validation error.
+
+### Upload steps
+
+In Show and Auto modes an `Upload` step fetches its `value` URL and puts the file in the target's file input (the target itself, one inside it, or one beside it), then fires `input` and `change` so the app's own upload flow runs. A failed fetch or no file input marks the step unavailable. In Guide mode the user picks the file and presses Next. Switches, checkboxes and radios are settings, not writes.
 
 ### How to test
 
