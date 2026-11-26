@@ -18,6 +18,7 @@ function stepErrors(tourId: string, index: number, step: TourStep): string[] {
   if (!hasTarget(step.target)) errors.push(`${where}: missing target`);
   if (typeof step.text !== 'string' || step.text.trim() === '') errors.push(`${where}: missing text`);
   if (step.action === StepAction.Type && (step.value ?? '') === '') errors.push(`${where}: type step needs a value`);
+  if (step.action === StepAction.Upload && (step.value ?? '').trim() === '') errors.push(`${where}: upload step needs a url value`);
   return errors;
 }
 
@@ -31,6 +32,7 @@ export function validateTours(tours: readonly Tour[]): TourValidation {
     seen.add(id);
     const steps = Array.isArray(tour.steps) ? tour.steps : [];
     if (steps.length === 0) errors.push(`tour ${id}: has no steps`);
+    if (tour.allowWrites === true && tour.recipe !== true) errors.push(`tour ${id}: allowWrites needs recipe: true`);
     steps.forEach((step, stepIndex) => errors.push(...stepErrors(id, stepIndex, step)));
   });
   return { valid: errors.length === 0, errors };

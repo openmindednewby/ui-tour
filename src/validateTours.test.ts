@@ -53,4 +53,28 @@ describe('validateTours', () => {
 
     expect(result.errors).toEqual(['tour a: duplicate id', 'tour a: has no steps']);
   });
+
+  it('with an upload step that has no url, reports the missing url', () => {
+    const tours = [tourWith([{ target: 'logo', text: 'Logo', action: StepAction.Upload }])];
+
+    const result = validateTours(tours);
+
+    expect(result).toEqual({ valid: false, errors: ['tour a step 1: upload step needs a url value'] });
+  });
+
+  it('with allowWrites on a tour not marked recipe, reports it', () => {
+    const tours = [{ ...tourWith([{ target: 'x', text: 'Hi', action: StepAction.None }]), allowWrites: true }];
+
+    const result = validateTours(tours);
+
+    expect(result).toEqual({ valid: false, errors: ['tour a: allowWrites needs recipe: true'] });
+  });
+
+  it('with allowWrites on a recipe tour, reports valid', () => {
+    const tours = [{ ...tourWith([{ target: 'x', text: 'Hi', action: StepAction.None }]), recipe: true, allowWrites: true }];
+
+    const result = validateTours(tours);
+
+    expect(result).toEqual({ valid: true, errors: [] });
+  });
 });

@@ -3,6 +3,9 @@ import type { MutableRefObject } from 'react';
 import { rectOf } from '../dom/pointer';
 import { applyOutcome, cursorMover, IDLE_VIEW, LOADING_VIEW, stepOf, tourOf } from '../engine/stepEffects';
 import { runStep } from '../engine/runStep';
+import { writePolicyOf } from '../dom/forbidden';
+import { browserFetch } from '../dom/upload';
+import { WritePolicy } from '../enums/WritePolicy';
 import type { ActiveTour, Point, StepView, Tour, TourTiming, TourVars } from '../types';
 
 export interface StepRunnerOptions {
@@ -49,13 +52,15 @@ export function useStepRunner(options: StepRunnerOptions): StepRunner {
     }
     let cancelled = false;
     setView(LOADING_VIEW);
-    const allowSave = latest.allowWrites && tourOf(latest.tours, active)?.allowSave === true;
+    const tour = tourOf(latest.tours, active);
+    const writePolicy = tour === null ? WritePolicy.None : writePolicyOf(tour, latest.allowWrites);
     void runStep({
       step,
       mode: active.mode,
       vars: latest.vars,
       timing: latest.timing,
-      allowSave,
+      writePolicy,
+      fetchFile: browserFetch,
       navigate: latest.navigate,
       getPathname: latest.getPathname,
       isCancelled: () => cancelled,

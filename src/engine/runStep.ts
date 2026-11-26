@@ -1,7 +1,10 @@
 import { StepAction } from '../enums/StepAction';
 import { StepOutcomeKind } from '../enums/StepOutcomeKind';
 import { TourMode } from '../enums/TourMode';
-import { isForbiddenClick } from '../dom/forbidden';
+import { isForbiddenWrite } from '../dom/forbidden';
+import { fileInputOf, uploadFromUrl } from '../dom/upload';
+import type { FileFetcher } from '../dom/upload';
+import type { WritePolicy } from '../enums/WritePolicy';
 import { isToggleControl } from '../dom/clickTarget';
 import { centreOf, dispatchClick, typeValue } from '../dom/pointer';
 import { accessibleName, substitute } from '../dom/text';
@@ -13,7 +16,8 @@ export interface StepRunContext {
   mode: TourMode;
   vars: TourVars;
   timing: TourTiming;
-  allowSave: boolean;
+  writePolicy: WritePolicy;
+  fetchFile: FileFetcher;
   navigate: (route: string) => void;
   getPathname: () => string;
   isCancelled: () => boolean;
@@ -28,14 +32,25 @@ export type StepOutcome =
   | { kind: StepOutcomeKind.Cancelled };
 
 const CANCELLED: StepOutcome = { kind: StepOutcomeKind.Cancelled };
+const MISSING: StepOutcome = { kind: StepOutcomeKind.Missing };
 
 function ready(node: Element, clicked: boolean): StepOutcome {
   return { kind: StepOutcomeKind.Ready, node, clicked };
 }
 
+async function upload(context: StepRunContext, node: Element): Promise<StepOutcome> {
+  const input = fileInputOf(node);
+  if (input === null) return MISSING;
+  await context.moveCursor(centreOf(node));
+  if (context.isCancelled()) return CANCELLED;
+  const done = await uploadFromUrl(input, substitute(context.step.value ?? '', context.vars), context.fetchFile);
+  return done ? ready(node, false) : MISSING;
+}
+
 async function perform(context: StepRunContext, node: Element): Promise<StepOutcome> {
   const { step, mode } = context;
   const acts = mode !== TourMode.Guide;
+  if (step.action === StepAction.Upload) return acts ? upload(context, node) : ready(node, false);
   if (step.action === StepAction.Type) {
     if (acts) await context.moveCursor(centreOf(node));
     await typeValue(node, substitute(step.value ?? '', context.vars), context.timing.typeMs);
@@ -43,7 +58,7 @@ async function perform(context: StepRunContext, node: Element): Promise<StepOutc
   }
   if (step.action !== StepAction.Click || !acts) return ready(node, false);
   const name = accessibleName(node);
-  if (!isToggleControl(node) && isForbiddenClick(name, context.allowSave)) return { kind: StepOutcomeKind.Refused, node, name };
+  if (!isToggleControl(node) && isForbiddenWrite(name, context.writePolicy)) return { kind: StepOutcomeKind.Refused, node, name };
   const point = centreOf(node);
   await context.moveCursor(point);
   if (context.isCancelled()) return CANCELLED;

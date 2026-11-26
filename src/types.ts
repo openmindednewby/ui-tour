@@ -30,6 +30,8 @@ export interface Tour {
   category: string;
   persona?: string;
   allowSave?: boolean;
+  recipe?: boolean;
+  allowWrites?: boolean;
   steps: TourStep[];
 }
 

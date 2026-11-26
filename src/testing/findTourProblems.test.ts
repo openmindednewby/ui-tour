@@ -107,3 +107,44 @@ describe('expectValidTours', () => {
     expect(run).toThrow('Invalid tours:\ntour payees: title key "tours.payees.none" is missing in translations');
   });
 });
+
+describe('findTourProblems recipe writes', () => {
+  const publishStep = { target: { role: TargetRole.Button, name: 'Publish' }, text: 'tours.payees.save', action: StepAction.Click };
+  const saveIdStep = { target: 'payee-save', text: 'tours.payees.save', action: StepAction.Click };
+
+  it('with a recipe tour that allows writes clicking Save and Publish, finds nothing', () => {
+    const tours = [tourWith({ recipe: true, allowWrites: true, steps: [saveIdStep, publishStep] })];
+
+    const problems = findTourProblems(tours, translations);
+
+    expect(problems).toEqual([]);
+  });
+
+  it('with a plain tour clicking Publish, reports the write control', () => {
+    const tours = [tourWith({ steps: [publishStep] })];
+
+    const problems = findTourProblems(tours, translations);
+
+    expect(problems).toEqual(['tour payees step 1: clicks write control "Publish"']);
+  });
+
+  it('with allowWrites but no recipe flag, reports the flag and both write clicks', () => {
+    const tours = [tourWith({ allowWrites: true, steps: [saveIdStep, publishStep] })];
+
+    const problems = findTourProblems(tours, translations);
+
+    expect(problems).toEqual([
+      'tour payees: allowWrites needs recipe: true',
+      'tour payees step 1: clicks write control "save"',
+      'tour payees step 2: clicks write control "Publish"',
+    ]);
+  });
+
+  it('with a recipe tour clicking Delete, still reports the write control', () => {
+    const tours = [tourWith({ recipe: true, allowWrites: true, steps: [{ target: { role: TargetRole.Button, name: 'Delete' }, text: 'tours.payees.save', action: StepAction.Click }] })];
+
+    const problems = findTourProblems(tours, translations);
+
+    expect(problems).toEqual(['tour payees step 1: clicks write control "Delete"']);
+  });
+});
