@@ -120,7 +120,7 @@ import { TOURS } from '../tours';
 
 ### Forbidden actions
 
-A click step whose target name starts with Save, Submit, Approve, Reject, Delete, Reset, Pay, Send or Publish is never performed. A plain "Save" is allowed only with `allowSave: true` on the tour and `allowWrites` on the provider. A tour with `recipe: true` and `allowWrites: true` (it builds data from scratch on a throwaway tenant) may also press Save..., Submit, Send and Publish when the provider passes `allowWrites`; Delete, Reset, Reject, Approve and Pay stay blocked. `allowWrites` on a tour without `recipe` is a validation error.
+A click step whose target name starts with Save, Submit, Approve, Reject, Delete, Reset, Pay, Send or Publish is never performed. A plain "Save" is allowed only with `allowSave: true` on the tour and `allowWrites` on the provider. A tour with `recipe: true` and `allowWrites: true` (it builds data from scratch on a throwaway tenant) may also press a control named exactly Save, Save changes, Save draft, Submit, Send or Publish when the provider passes `allowWrites` (a name such as "Save and delete" is refused); Delete, Reset, Reject, Approve and Pay stay blocked. `allowWrites` on a tour without `recipe` is a validation error.
 
 ### Upload steps
 

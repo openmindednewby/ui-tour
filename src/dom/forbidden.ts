@@ -4,13 +4,14 @@ import { normalise } from './text';
 
 const WRITE_CONTROL = /^(save|submit|approve|reject|delete|reset|pay|send|publish)\b/i;
 const PLAIN_SAVE = /^save$/i;
-const RECIPE_WRITE = /^(save|submit|send|publish)\b/i;
+const RECIPE_WRITE = /^(save|submit|send|publish)( changes| draft)?$/i;
+const DENIED_VERB = /\b(delete|remove|reset|pay|approve|reject|refund)\b/i;
 
 /** True when a control's accessible name marks it as a write action the tour may not click under `policy`. */
 export function isForbiddenWrite(name: string, policy: WritePolicy): boolean {
   const clean = normalise(name);
   if (!WRITE_CONTROL.test(clean)) return false;
-  if (policy === WritePolicy.RecipeWrites) return !RECIPE_WRITE.test(clean);
+  if (policy === WritePolicy.RecipeWrites) return DENIED_VERB.test(clean) || !RECIPE_WRITE.test(clean);
   return !(policy === WritePolicy.PlainSave && PLAIN_SAVE.test(clean));
 }
 

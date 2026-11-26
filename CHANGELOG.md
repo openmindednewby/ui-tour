@@ -3,7 +3,7 @@
 ## 1.3.0
 
 - `StepAction.Upload`: in Show and Auto modes the step fetches its `value` URL (`{var}` filled) and lands the file in the target's file input, then fires `input` and `change`. `validateTours` requires a URL value.
-- Recipe tours: `recipe: true` with `allowWrites: true` may click Save..., Submit, Send and Publish (when the provider passes `allowWrites`); Delete, Reset, Reject, Approve and Pay stay blocked. `allowWrites` without `recipe` is a `validateTours` / `expectValidTours` error.
+- Recipe tours: `recipe: true` with `allowWrites: true` may click a control named exactly Save, Save changes, Save draft, Submit, Send or Publish (when the provider passes `allowWrites`); a name holding delete, remove, reset, pay, approve, reject or refund is refused; Delete, Reset, Reject, Approve and Pay stay blocked. `allowWrites` without `recipe` is a `validateTours` / `expectValidTours` error.
 - Publish is now a write control: no tour except a recipe tour clicks it.
 - New exports: `WritePolicy`, `isForbiddenWrite`, `writePolicyOf`; `isForbiddenClick` keeps its signature.
 

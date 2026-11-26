@@ -42,7 +42,7 @@ describe('isForbiddenClick', () => {
 });
 
 describe('isForbiddenWrite', () => {
-  it.each(['Save', 'Save changes', 'Submit', 'Send', 'Publish', 'publish site'])('with recipe writes and "%s", allows the click', (name) => {
+  it.each(['Save', 'Save changes', 'Save draft', 'Submit', 'Send', 'Publish', 'publish'])('with recipe writes and "%s", allows the click', (name) => {
     const policy = WritePolicy.RecipeWrites;
 
     const forbidden = isForbiddenWrite(name, policy);
@@ -50,7 +50,7 @@ describe('isForbiddenWrite', () => {
     expect(forbidden).toBe(false);
   });
 
-  it.each(['Delete', 'Reset', 'Reject', 'Approve', 'Pay'])('with recipe writes and "%s", still refuses the click', (name) => {
+  it.each(['Delete', 'Reset', 'Reject', 'Approve', 'Pay', 'Save and delete', 'Publish & reset', 'Save payment', 'Send refund', 'Publish site', 'Submit and remove'])('with recipe writes and "%s", still refuses the click', (name) => {
     const policy = WritePolicy.RecipeWrites;
 
     const forbidden = isForbiddenWrite(name, policy);
