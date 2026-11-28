@@ -55,11 +55,13 @@ export function tourRowStyle(theme: TourTheme): CSSProperties {
   return { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '10px 0', borderTop: `1px solid ${theme.divider}` };
 }
 
-export function offerStyle(theme: TourTheme): CSSProperties {
+const OFFER_EDGE = 12;
+
+export function offerStyle(theme: TourTheme, bottomInset = 0): CSSProperties {
   return {
     position: 'fixed',
-    right: 12,
-    bottom: 12,
+    right: OFFER_EDGE,
+    bottom: OFFER_EDGE + bottomInset,
     zIndex: LAYER_Z - 1,
     width: 'min(360px, calc(100vw - 24px))',
     boxSizing: 'border-box',

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.0
+
+- `FirstRunOffer` takes `bottomInset` (px, default 0) and `AppTours` takes `offerBottomInset`: the offer card sits that far above its 12px edge gap, so it clears a fixed bottom bar (a 56px phone section bar).
+
 ## 1.4.0
 
 - `StepAction.Upload`: in Show and Auto modes the step fetches its `value` URL (`{var}` filled) and lands the file in the target's file input, then fires `input` and `change`. `validateTours` requires a URL value.

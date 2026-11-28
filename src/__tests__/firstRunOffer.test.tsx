@@ -54,4 +54,28 @@ describe('FirstRunOffer', () => {
 
     expect(screen.queryByTestId('tour-offer')).toBeNull();
   });
+
+  it('with a bottom inset, lifts the card above it by that many pixels', () => {
+    renderTour({ withOffer: true, offerBottomInset: 56, user: { id: 'u3' } });
+
+    const bottom = screen.getByTestId('tour-offer').style.bottom;
+
+    expect(bottom).toBe('68px');
+  });
+
+  it('with no bottom inset, keeps the 12px edge gap', () => {
+    renderTour({ withOffer: true, user: { id: 'u4' } });
+
+    const bottom = screen.getByTestId('tour-offer').style.bottom;
+
+    expect(bottom).toBe('12px');
+  });
+
+  it('with a screen tree that makes its own stacking context, renders the card as a child of the document body', () => {
+    renderTour({ withOffer: true, user: { id: 'u5' } });
+
+    const parent = screen.getByTestId('tour-offer').parentElement;
+
+    expect(parent).toBe(document.body);
+  });
 });

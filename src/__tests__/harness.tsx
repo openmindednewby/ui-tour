@@ -64,6 +64,7 @@ export interface HarnessOptions {
   user?: TourUser | null;
   withPicker?: boolean;
   withOffer?: boolean;
+  offerBottomInset?: number;
   tours?: Tour[];
   vars?: TourVars;
 }
@@ -113,7 +114,7 @@ export function renderTour(options: HarnessOptions = {}): Harness {
       <Page onPayees={options.onPayees} onSave={options.onSave} />
       <Capture />
       {options.withPicker === true ? <TourPicker /> : null}
-      {options.withOffer === true ? <FirstRunOffer /> : null}
+      {options.withOffer === true ? <FirstRunOffer bottomInset={options.offerBottomInset} /> : null}
     </TourProvider>,
   );
   return {
