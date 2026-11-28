@@ -70,4 +70,12 @@ describe('FirstRunOffer', () => {
 
     expect(bottom).toBe('12px');
   });
+
+  it('with a screen tree that makes its own stacking context, renders the card as a child of the document body', () => {
+    renderTour({ withOffer: true, user: { id: 'u5' } });
+
+    const parent = screen.getByTestId('tour-offer').parentElement;
+
+    expect(parent).toBe(document.body);
+  });
 });

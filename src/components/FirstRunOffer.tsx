@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { ReactElement } from 'react';
+import { createPortal } from 'react-dom';
 import { useTour } from '../context/TourContext';
 import { hasSeenOffer, markOfferSeen } from '../engine/firstRunStore';
 import { TourMode } from '../enums/TourMode';
@@ -26,7 +27,7 @@ export function FirstRunOffer({ tourId, mode = TourMode.Guide, bottomInset = 0 }
     if (tourId !== undefined) start(tourId, mode);
     else openPicker();
   };
-  return (
+  return createPortal(
     <div role="region" aria-label={labels.offerTitle} data-tour-overlay="" data-testid="tour-offer" style={offerStyle(theme, bottomInset)}>
       <strong>{labels.offerTitle}</strong>
       <p style={{ margin: '6px 0 12px', color: theme.muted }}>{labels.offerBody}</p>
@@ -34,6 +35,7 @@ export function FirstRunOffer({ tourId, mode = TourMode.Guide, bottomInset = 0 }
         <TourButton label={labels.offerStart} onPress={take} theme={theme} testID="tour-offer-start" primary />
         <TourButton label={labels.offerDismiss} onPress={close} theme={theme} testID="tour-offer-dismiss" />
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
