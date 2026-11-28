@@ -9,10 +9,11 @@ import { TourButton } from './TourButton';
 export interface FirstRunOfferProps {
   tourId?: string;
   mode?: TourMode;
+  bottomInset?: number;
 }
 
 /** Dismissible "take a tour" card, shown once per signed-in user; starts `tourId` or opens the picker. */
-export function FirstRunOffer({ tourId, mode = TourMode.Guide }: FirstRunOfferProps): ReactElement | null {
+export function FirstRunOffer({ tourId, mode = TourMode.Guide, bottomInset = 0 }: FirstRunOfferProps): ReactElement | null {
   const { user, active, start, openPicker, theme, labels } = useTour();
   const [dismissed, setDismissed] = useState(false);
   if (typeof document === 'undefined' || user === null || active !== null || dismissed || hasSeenOffer(user.id)) return null;
@@ -26,7 +27,7 @@ export function FirstRunOffer({ tourId, mode = TourMode.Guide }: FirstRunOfferPr
     else openPicker();
   };
   return (
-    <div role="region" aria-label={labels.offerTitle} data-tour-overlay="" data-testid="tour-offer" style={offerStyle(theme)}>
+    <div role="region" aria-label={labels.offerTitle} data-tour-overlay="" data-testid="tour-offer" style={offerStyle(theme, bottomInset)}>
       <strong>{labels.offerTitle}</strong>
       <p style={{ margin: '6px 0 12px', color: theme.muted }}>{labels.offerBody}</p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
