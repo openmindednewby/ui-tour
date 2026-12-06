@@ -34,3 +34,11 @@ export type {
   TourUser,
   TourVars,
 } from './types';
+export { HelpGuide } from './help/HelpGuide';
+export type { HelpGuideProps } from './help/HelpGuide';
+export { HelpBanner } from './help/HelpBanner';
+export type { HelpBannerProps } from './help/HelpBanner';
+export { searchHelp, articleIdForPage } from './help/searchHelp';
+export { defaultHelpGuideLabels } from './help/helpLabels';
+export type { HelpGuideLabels } from './help/helpLabels';
+export type { HelpArticle, HelpCategory, HelpRelatedLink, HelpSearchResult, HelpSection } from './help/helpTypes';
