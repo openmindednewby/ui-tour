@@ -8,6 +8,7 @@ export interface HelpGuideLabels {
   back: string;
   backHint: string;
   related: string;
+  selectPrompt?: string;
 }
 
 export const defaultHelpGuideLabels: HelpGuideLabels = {
@@ -19,4 +20,5 @@ export const defaultHelpGuideLabels: HelpGuideLabels = {
   back: 'All articles',
   backHint: 'Goes back to the article list',
   related: 'Related',
+  selectPrompt: 'Choose an article to read it here',
 };

@@ -19,6 +19,10 @@ export const PRESSED_OPACITY = 0.6;
 
 export const helpStyles = StyleSheet.create({
   root: { gap: GAP_L, maxWidth: 760, width: '100%' },
+  listPane: { gap: GAP_L },
+  twoColumn: { alignItems: 'flex-start', flexDirection: 'row', gap: GAP_XL * 2, maxWidth: 1200, width: '100%' },
+  sideColumn: { flexBasis: 340, flexGrow: 0, flexShrink: 0 },
+  mainColumn: { flexBasis: 0, flexGrow: 1, maxWidth: 760 },
   search: { borderRadius: GAP_S, borderWidth: BORDER, fontSize: FONT_L, minHeight: MIN_HIT, paddingHorizontal: GAP_M },
   browse: { gap: GAP_XL },
   heading: { fontSize: FONT_S, fontWeight: '700', letterSpacing: LETTER, marginBottom: GAP_S, textTransform: 'uppercase' },

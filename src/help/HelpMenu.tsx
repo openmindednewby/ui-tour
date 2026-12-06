@@ -1,0 +1,55 @@
+import React, { useState } from 'react';
+
+import { Modal, Pressable, Text, View } from 'react-native';
+
+import { onboardingStyles as s } from './helpOnboardingStyles';
+import { useFocusOnShow } from './useFocusOnShow';
+
+import type { HelpMenuItem } from './helpOnboardingTypes';
+import type { TourTheme } from '../types';
+
+export interface HelpMenuProps {
+  label: string;
+  hint: string;
+  items: readonly HelpMenuItem[];
+  theme: TourTheme;
+  triggerColor?: string;
+  testID?: string;
+}
+
+/** A Help button that opens a short menu of links; choosing one or Esc or a tap outside closes it. */
+export const HelpMenu = ({ label, hint, items, theme, triggerColor, testID = 'help-menu' }: HelpMenuProps): React.ReactElement => {
+  const [open, setOpen] = useState(false);
+  const font = { fontFamily: theme.fontFamily };
+  const close = (): void => setOpen(false);
+  const first = useFocusOnShow(open);
+  return (
+    <>
+      <Pressable accessibilityHint={hint} accessibilityLabel={label} accessibilityRole="button" accessibilityState={{ expanded: open }} style={s.trigger} testID={`${testID}-trigger`} onPress={(): void => setOpen(true)}>
+        <Text style={[s.label, font, { color: triggerColor ?? theme.onSurface }]}>{label}</Text>
+      </Pressable>
+      <Modal transparent animationType="none" visible={open} onRequestClose={close}>
+        <Pressable accessibilityHint={hint} accessibilityLabel={label} style={s.fill} testID={`${testID}-outside`} onPress={close} />
+        <View accessibilityRole="menu" style={[s.menu, { backgroundColor: theme.surface, borderColor: theme.divider, borderRadius: theme.radius }]} testID={testID}>
+          {items.map((item, at) => (
+            <Pressable
+              key={item.id}
+              ref={at === 0 ? first : undefined}
+              accessibilityHint={item.hint}
+              accessibilityLabel={item.label}
+              accessibilityRole="menuitem"
+              style={s.menuItem}
+              testID={`${testID}-item-${item.id}`}
+              onPress={(): void => {
+                close();
+                item.onPress();
+              }}
+            >
+              <Text style={[s.label, font, { color: theme.onSurface }]}>{item.label}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </Modal>
+    </>
+  );
+};
