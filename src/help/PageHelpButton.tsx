@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 
 import { Modal, Pressable, Text, View } from 'react-native';
 
+import { MODAL_OVERLAY_COLOR } from '@dloizides/ui-feedback';
+
 import { onboardingStyles as s } from './helpOnboardingStyles';
 import { defaultPageHelpLabels, type PageHelpLabels } from './helpTourLabels';
 import { useFocusOnShow } from './useFocusOnShow';
@@ -31,7 +33,7 @@ export const PageHelpButton = ({ title, summary, onOpen, theme, labels = default
         <Text style={[s.label, font, { color: theme.accentText ?? theme.accent }]}>{GLYPH}</Text>
       </Pressable>
       <Modal transparent animationType="none" visible={open} onRequestClose={close}>
-        <Pressable accessibilityHint={labels.closeHint} accessibilityLabel={labels.close} style={[s.fill, s.scrim, { backgroundColor: theme.scrim }]} onPress={close} />
+        <Pressable accessibilityHint={labels.closeHint} accessibilityLabel={labels.close} style={[s.fill, { backgroundColor: MODAL_OVERLAY_COLOR }]} testID={`${testID}-scrim`} onPress={close} />
         <View pointerEvents="box-none" style={s.center}>
           <View accessibilityRole="summary" style={[s.card, { backgroundColor: theme.surface, borderColor: theme.divider, borderRadius: theme.radius }]} testID={testID}>
             <Text accessibilityRole="header" style={[s.title, font, { color: theme.onSurface }]}>{title}</Text>

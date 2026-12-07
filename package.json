@@ -201,5 +201,8 @@
                 "dist/playwright/index.d.ts"
             ]
         }
+    },
+    "dependencies": {
+        "@dloizides/ui-feedback": "^1.33.0"
     }
 }

@@ -16,5 +16,5 @@ export default defineConfig({
   minify: false,
   target: 'es2020',
   outDir: 'dist',
-  external: ['react', 'react-dom', 'react-native', 'react-dom/client', 'expo-router', '@dloizides/ui-tour'],
+  external: ['react', 'react-dom', 'react-native', 'react-dom/client', 'expo-router', '@dloizides/ui-tour', '@dloizides/ui-feedback'],
 });

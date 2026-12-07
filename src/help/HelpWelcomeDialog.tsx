@@ -2,6 +2,8 @@ import React from 'react';
 
 import { Modal, Text, View } from 'react-native';
 
+import { MODAL_OVERLAY_COLOR } from '@dloizides/ui-feedback';
+
 import { onboardingStyles as s } from './helpOnboardingStyles';
 import { HelpStepNav } from './HelpStepNav';
 import { defaultHelpTourLabels, type HelpTourLabels } from './helpTourLabels';
@@ -26,7 +28,7 @@ export const HelpWelcomeDialog = ({ slides, index, onIndexChange, onClose, theme
   const font = { fontFamily: theme.fontFamily };
   return (
     <Modal transparent visible animationType="none" onRequestClose={onClose}>
-      <View style={[s.fill, s.scrim, { backgroundColor: theme.scrim }]} />
+      <View style={[s.fill, { backgroundColor: MODAL_OVERLAY_COLOR }]} testID={`${testID}-scrim`} />
       <View style={s.center}>
         <View accessibilityRole="alert" style={[s.card, { backgroundColor: theme.surface, borderColor: theme.divider, borderRadius: theme.radius }]} testID={testID}>
           <Text accessibilityRole="header" style={[s.title, font, { color: theme.onSurface }]} testID={`${testID}-title`}>{slide.title}</Text>
