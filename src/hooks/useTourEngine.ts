@@ -4,7 +4,8 @@ import { stepOf } from '../engine/stepEffects';
 import { defaultTourLabels } from '../labels';
 import type { TourLabels } from '../labels';
 import type { Tour, TourEvent, TourTheme, TourTiming, TourUser, TourVars } from '../types';
-import { useAutoAdvance, useGuideClick, useRectTracking, useTourKeys } from './useStepListeners';
+import { useGuideAwait } from './useGuideAwait';
+import { useAutoAdvance, useRectTracking, useTourKeys } from './useStepListeners';
 import { useStepRunner } from './useStepRunner';
 import { useTourControls } from './useTourControls';
 
@@ -15,6 +16,7 @@ export interface TourEngineOptions {
   onEvent?: (event: TourEvent) => void;
   user: TourUser | null;
   allowWrites: boolean;
+  testTenant: boolean;
   vars: TourVars;
   timing: TourTiming;
   theme: TourTheme;
@@ -25,9 +27,9 @@ export function useTourEngine(options: TourEngineOptions): TourContextValue {
   const controls = useTourControls(options);
   const runner = useStepRunner({ ...options, active: controls.active, onSkip: controls.skipOptional });
   const action = stepOf(options.tours, controls.active)?.action ?? null;
-  useTourKeys(controls);
+  const awaitingAction = useGuideAwait({ active: controls.active, phase: runner.view.phase, action, nodeRef: runner.nodeRef, next: controls.next, delayMs: options.timing.guideAdvanceMs });
+  useTourKeys(controls, awaitingAction);
   useAutoAdvance(controls.active, runner.view.phase, controls.paused, options.timing.autoMs, controls.next);
-  useGuideClick({ active: controls.active, phase: runner.view.phase, action, nodeRef: runner.nodeRef, next: controls.next, delayMs: options.timing.guideAdvanceMs });
   useRectTracking(runner.view.phase, runner.refreshRect);
   const labels = useMemo(() => ({ ...defaultTourLabels, ...options.labels }), [options.labels]);
   return {
@@ -40,5 +42,6 @@ export function useTourEngine(options: TourEngineOptions): TourContextValue {
     view: runner.view,
     cursor: runner.cursor,
     ripple: runner.ripple,
+    awaitingAction,
   };
 }

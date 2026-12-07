@@ -26,14 +26,15 @@ describe('TourProvider in guide mode', () => {
     expect(screen.getByTestId('tour-scrim')).toBeInTheDocument();
   });
 
-  it('when Next is pressed, advances to the next step', async () => {
+  it('when Next is pressed on a step with no action, advances to the next step', async () => {
     const harness = renderTour();
     act(() => harness.tour().start('payees', TourMode.Guide));
-    await screen.findByTestId('tour-ring');
+    fireEvent.click(await screen.findByTestId('open-payees'));
+    await screen.findByText('This is the payees list');
 
     fireEvent.click(screen.getByTestId('tour-next'));
 
-    expect(await screen.findByText('This is the payees list')).toBeInTheDocument();
+    expect(await screen.findByText('Type a name')).toBeInTheDocument();
   });
 
   it('when the ringed target is clicked, the app gets the click and the tour advances', async () => {
@@ -51,7 +52,7 @@ describe('TourProvider in guide mode', () => {
   it('when ArrowLeft is pressed on step two, goes back to step one', async () => {
     const harness = renderTour();
     act(() => harness.tour().start('payees', TourMode.Guide));
-    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    fireEvent.click(await screen.findByTestId('open-payees'));
     await screen.findByText('This is the payees list');
 
     fireEvent.keyDown(window, { key: 'ArrowLeft' });

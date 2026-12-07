@@ -28,5 +28,6 @@ export function inertTour(tours: readonly Tour[], theme: TourTheme, labels?: Par
     view: IDLE_VIEW,
     cursor: null,
     ripple: null,
+    awaitingAction: false,
   };
 }

@@ -17,6 +17,7 @@ export interface TourProviderProps {
   user?: TourUser | null;
   labels?: Partial<TourLabels>;
   allowWrites?: boolean;
+  testTenant?: boolean;
   vars?: TourVars;
   timing?: Partial<TourTiming>;
   getPathname?: () => string;
@@ -38,6 +39,7 @@ function WebTourProvider(props: TourProviderProps): ReactElement {
     onEvent: props.onEvent,
     user: props.user ?? null,
     allowWrites: props.allowWrites === true,
+    testTenant: props.testTenant === true,
     vars: props.vars ?? NO_VARS,
     timing,
     theme: props.theme,

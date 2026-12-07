@@ -12,6 +12,7 @@ export interface TourContextValue extends TourControls {
   view: StepView;
   cursor: Point | null;
   ripple: Point | null;
+  awaitingAction: boolean;
 }
 
 export const TourContext = createContext<TourContextValue | null>(null);

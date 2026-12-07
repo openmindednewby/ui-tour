@@ -16,6 +16,7 @@ export interface StepRunnerOptions {
   vars: TourVars;
   timing: TourTiming;
   allowWrites: boolean;
+  testTenant: boolean;
   onSkip: () => void;
 }
 
@@ -53,7 +54,7 @@ export function useStepRunner(options: StepRunnerOptions): StepRunner {
     let cancelled = false;
     setView(LOADING_VIEW);
     const tour = tourOf(latest.tours, active);
-    const writePolicy = tour === null ? WritePolicy.None : writePolicyOf(tour, latest.allowWrites);
+    const writePolicy = tour === null ? WritePolicy.None : writePolicyOf(tour, latest.allowWrites, latest.testTenant);
     void runStep({
       step,
       mode: active.mode,

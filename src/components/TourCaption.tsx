@@ -60,7 +60,7 @@ export function TourCaption(): ReactElement | null {
       {note !== '' ? <div data-testid="tour-note" style={noteStyle(theme)}>{note}</div> : null}
       <div style={rowStyle(theme)}>
         <TourButton label={labels.back} onPress={tour.back} theme={theme} testID="tour-back" />
-        <TourButton label={forwardLabel(labels, missing, stepIndex === current.steps.length - 1)} onPress={tour.next} theme={theme} testID={missing ? 'tour-skip' : 'tour-next'} primary />
+        <TourButton label={forwardLabel(labels, missing, stepIndex === current.steps.length - 1)} onPress={tour.next} theme={theme} testID={missing ? 'tour-skip' : 'tour-next'} disabled={tour.awaitingAction} primary />
         <TourButton label={labels.end} onPress={tour.end} theme={theme} testID="tour-end" />
         <span>{hintFor(tour, active.mode, step)}</span>
       </div>

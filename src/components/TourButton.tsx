@@ -1,5 +1,6 @@
 import type { ReactElement, Ref } from 'react';
 import type { TourTheme } from '../types';
+import { DISABLED_OPACITY } from '../constants';
 import { buttonStyle } from './styles';
 
 export interface TourButtonProps {
@@ -8,17 +9,20 @@ export interface TourButtonProps {
   theme: TourTheme;
   testID: string;
   primary?: boolean;
+  disabled?: boolean;
   buttonRef?: Ref<HTMLButtonElement>;
 }
 
-export function TourButton({ label, onPress, theme, testID, primary = false, buttonRef }: TourButtonProps): ReactElement {
+export function TourButton({ label, onPress, theme, testID, primary = false, disabled = false, buttonRef }: TourButtonProps): ReactElement {
   return (
     <button
       type="button"
       ref={buttonRef}
       data-testid={testID}
       aria-label={label}
-      style={buttonStyle(theme, primary)}
+      disabled={disabled}
+      aria-disabled={disabled}
+      style={disabled ? { ...buttonStyle(theme, primary), opacity: DISABLED_OPACITY, cursor: 'not-allowed' } : buttonStyle(theme, primary)}
       onClick={(event) => {
         event.preventDefault();
         event.stopPropagation();

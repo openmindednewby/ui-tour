@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.0
+
+- `testTenant` on `TourProvider` / `AppTours`: with `allowWrites`, an `allowSave` tour may also press decision and status actions (approve, reject, submit, send); delete, remove, reset, pay, refund and publish stay refused. Without `testTenant` nothing changes.
+- Guide me disables Next (and ArrowRight) on a click or upload step until the user does it; `useTour().awaitingAction` reports it.
+
 ## 1.9.0
 
 - The caption's forward button reads `done` (default "Done", key `tours.labels.done` in `AppTours`) on the last step instead of Next.

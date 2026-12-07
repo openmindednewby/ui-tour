@@ -21,6 +21,7 @@ export interface AppToursProps {
   navigate?: (route: string) => void;
   labelPrefix?: string;
   allowWrites?: boolean;
+  testTenant?: boolean;
   offerBottomInset?: number;
   onEvent?: (event: TourEvent) => void;
   children?: ReactNode;
@@ -44,7 +45,7 @@ export function AppTours(props: AppToursProps): ReactElement {
   }), [translate, prefix]);
   return (
     <AppToursContext.Provider value={appValue}>
-      <TourProvider tours={tours} navigate={navigate} theme={theme} labels={labels} user={props.user} vars={props.vars} allowWrites={props.allowWrites} onEvent={onEvent}>
+      <TourProvider tours={tours} navigate={navigate} theme={theme} labels={labels} user={props.user} vars={props.vars} allowWrites={props.allowWrites} testTenant={props.testTenant} onEvent={onEvent}>
         {props.children}
         <TourPicker />
         <FirstRunOffer bottomInset={props.offerBottomInset} />
