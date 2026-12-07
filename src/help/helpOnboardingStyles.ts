@@ -13,7 +13,6 @@ const LINE_M = 21;
 const BORDER = 1;
 const RING = 3;
 const RING_PAD = 4;
-const SCRIM_OPACITY = 0.45;
 const CARD_MAX = 420;
 const MENU_MIN = 220;
 const MENU_TOP = 56;
@@ -24,7 +23,6 @@ export { RING_PAD };
 
 export const onboardingStyles = StyleSheet.create({
   fill: { bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 },
-  scrim: { opacity: SCRIM_OPACITY },
   ring: { borderRadius: GAP_S, borderWidth: RING, position: 'absolute' },
   dock: { alignItems: 'center', bottom: GAP_L, left: GAP_L, position: 'absolute', right: GAP_L },
   center: { alignItems: 'center', flex: 1, justifyContent: 'center', padding: GAP_L },

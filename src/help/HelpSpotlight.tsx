@@ -2,6 +2,8 @@ import React from 'react';
 
 import { Modal, Text, View } from 'react-native';
 
+import { MODAL_OVERLAY_COLOR } from '@dloizides/ui-feedback';
+
 import { onboardingStyles as s, RING_PAD } from './helpOnboardingStyles';
 import { HelpStepNav } from './HelpStepNav';
 import { defaultHelpTourLabels, type HelpTourLabels } from './helpTourLabels';
@@ -28,7 +30,7 @@ export const HelpSpotlight = ({ steps, index, onIndexChange, onClose, theme, lab
   const font = { fontFamily: theme.fontFamily };
   return (
     <Modal transparent visible animationType="none" onRequestClose={onClose}>
-      <View style={[s.fill, s.scrim, { backgroundColor: theme.scrim }]} />
+      <View style={[s.fill, { backgroundColor: MODAL_OVERLAY_COLOR }]} testID={`${testID}-scrim`} />
       {rect === null ? null : (
         <View
           pointerEvents="none"
