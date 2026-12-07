@@ -10,6 +10,7 @@ import { TourMode } from '../enums/TourMode';
 import { useTour } from '../context/TourContext';
 import type { TourContextValue } from '../context/TourContext';
 import { formatLabel } from '../labels';
+import type { TourLabels } from '../labels';
 import type { TourStep } from '../types';
 import { captionStyle, metaStyle, noteStyle, rowStyle } from './styles';
 import { TourButton } from './TourButton';
@@ -29,6 +30,11 @@ function hintFor(tour: TourContextValue, mode: TourMode, step: TourStep): string
 function noteFor(tour: TourContextValue): string {
   if (tour.view.phase === StepPhase.Missing) return tour.labels.unavailable;
   return tour.view.phase === StepPhase.Refused ? formatLabel(tour.labels.refused, tour.view.refusedName) : '';
+}
+
+function forwardLabel(labels: TourLabels, missing: boolean, last: boolean): string {
+  if (missing) return labels.skip;
+  return last ? labels.done : labels.next;
 }
 
 export function TourCaption(): ReactElement | null {
@@ -54,7 +60,7 @@ export function TourCaption(): ReactElement | null {
       {note !== '' ? <div data-testid="tour-note" style={noteStyle(theme)}>{note}</div> : null}
       <div style={rowStyle(theme)}>
         <TourButton label={labels.back} onPress={tour.back} theme={theme} testID="tour-back" />
-        <TourButton label={missing ? labels.skip : labels.next} onPress={tour.next} theme={theme} testID={missing ? 'tour-skip' : 'tour-next'} primary />
+        <TourButton label={forwardLabel(labels, missing, stepIndex === current.steps.length - 1)} onPress={tour.next} theme={theme} testID={missing ? 'tour-skip' : 'tour-next'} primary />
         <TourButton label={labels.end} onPress={tour.end} theme={theme} testID="tour-end" />
         <span>{hintFor(tour, active.mode, step)}</span>
       </div>
