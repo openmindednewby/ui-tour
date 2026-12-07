@@ -4,8 +4,9 @@ import { createPortal } from 'react-dom';
 import { useTour } from '../context/TourContext';
 import { hasSeenOffer, markOfferSeen } from '../engine/firstRunStore';
 import { TourMode } from '../enums/TourMode';
-import { offerStyle } from './panelStyles';
+import { inlineOfferStyle, offerStyle } from './panelStyles';
 import { TourButton } from './TourButton';
+import { useOfferSlot } from '../hooks/useOfferSlot';
 
 export interface FirstRunOfferProps {
   tourId?: string;
@@ -13,11 +14,13 @@ export interface FirstRunOfferProps {
   bottomInset?: number;
 }
 
-/** Dismissible "take a tour" card, shown once per signed-in user; starts `tourId` or opens the picker. */
+/** Dismissible "take a tour" card, shown once per signed-in user; in flow inside a `data-tour-offer-slot` host element when present. */
 export function FirstRunOffer({ tourId, mode = TourMode.Guide, bottomInset = 0 }: FirstRunOfferProps): ReactElement | null {
   const { user, active, start, openPicker, theme, labels } = useTour();
   const [dismissed, setDismissed] = useState(false);
-  if (typeof document === 'undefined' || user === null || active !== null || dismissed || hasSeenOffer(user.id)) return null;
+  const hidden = typeof document === 'undefined' || user === null || active !== null || dismissed || hasSeenOffer(user.id);
+  const slot = useOfferSlot(!hidden);
+  if (hidden) return null;
   const close = (): void => {
     markOfferSeen(user.id);
     setDismissed(true);
@@ -28,7 +31,7 @@ export function FirstRunOffer({ tourId, mode = TourMode.Guide, bottomInset = 0 }
     else openPicker();
   };
   return createPortal(
-    <div role="region" aria-label={labels.offerTitle} data-tour-overlay="" data-testid="tour-offer" style={offerStyle(theme, bottomInset)}>
+    <div role="region" aria-label={labels.offerTitle} data-tour-overlay="" data-testid="tour-offer" style={slot === null ? offerStyle(theme, bottomInset) : inlineOfferStyle(theme)}>
       <strong>{labels.offerTitle}</strong>
       <p style={{ margin: '6px 0 12px', color: theme.muted }}>{labels.offerBody}</p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -36,6 +39,6 @@ export function FirstRunOffer({ tourId, mode = TourMode.Guide, bottomInset = 0 }
         <TourButton label={labels.offerDismiss} onPress={close} theme={theme} testID="tour-offer-dismiss" />
       </div>
     </div>,
-    document.body,
+    slot ?? document.body,
   );
 }
