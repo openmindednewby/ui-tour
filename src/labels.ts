@@ -13,6 +13,7 @@ export interface TourLabels {
   modeAuto: string;
   back: string;
   next: string;
+  done: string;
   skip: string;
   end: string;
   unavailable: string;
@@ -42,6 +43,7 @@ export const defaultTourLabels: TourLabels = {
   modeAuto: 'Auto',
   back: 'Back',
   next: 'Next',
+  done: 'Done',
   skip: 'Skip',
   end: 'End',
   unavailable: "This step isn't available here",

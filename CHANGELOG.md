@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.0
+
+- The caption's forward button reads `done` (default "Done", key `tours.labels.done` in `AppTours`) on the last step instead of Next.
+
 ## 1.8.0
 
 - `FirstRunOffer` renders in flow inside an element marked `data-tour-offer-slot` when the page has one, so the card cannot cover page controls at 360 px; with no slot it stays the fixed card.
