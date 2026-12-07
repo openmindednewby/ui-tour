@@ -78,4 +78,16 @@ describe('FirstRunOffer', () => {
 
     expect(parent).toBe(document.body);
   });
+  it('with a host offer slot on the page, renders the card in flow inside the slot so it never covers the page', () => {
+    const slot = document.createElement('div');
+    slot.setAttribute('data-tour-offer-slot', '');
+    document.body.appendChild(slot);
+
+    renderTour({ withOffer: true, user: { id: 'u6' } });
+
+    const card = screen.getByTestId('tour-offer');
+    expect(card.parentElement).toBe(slot);
+    expect(card.style.position).not.toBe('fixed');
+    slot.remove();
+  });
 });

@@ -57,13 +57,8 @@ export function tourRowStyle(theme: TourTheme): CSSProperties {
 
 const OFFER_EDGE = 12;
 
-export function offerStyle(theme: TourTheme, bottomInset = 0): CSSProperties {
+function offerCardStyle(theme: TourTheme): CSSProperties {
   return {
-    position: 'fixed',
-    right: OFFER_EDGE,
-    bottom: OFFER_EDGE + bottomInset,
-    zIndex: LAYER_Z - 1,
-    width: 'min(360px, calc(100vw - 24px))',
     boxSizing: 'border-box',
     background: theme.surface,
     color: theme.onSurface,
@@ -74,4 +69,19 @@ export function offerStyle(theme: TourTheme, bottomInset = 0): CSSProperties {
     fontSize: 15,
     lineHeight: 1.4,
   };
+}
+
+export function offerStyle(theme: TourTheme, bottomInset = 0): CSSProperties {
+  return {
+    ...offerCardStyle(theme),
+    position: 'fixed',
+    right: OFFER_EDGE,
+    bottom: OFFER_EDGE + bottomInset,
+    zIndex: LAYER_Z - 1,
+    width: 'min(360px, calc(100vw - 24px))',
+  };
+}
+
+export function inlineOfferStyle(theme: TourTheme): CSSProperties {
+  return { ...offerCardStyle(theme), position: 'relative', margin: OFFER_EDGE };
 }
