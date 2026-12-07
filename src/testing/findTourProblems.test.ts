@@ -78,6 +78,22 @@ describe('findTourProblems', () => {
 
     expect(problems).toEqual([]);
   });
+
+  it('with allowSave and clicks on approve and submit testIDs, finds nothing because only a test tenant runs them', () => {
+    const tours = [tourWith({ allowSave: true, steps: [{ target: 'kyc-approve', text: 'tours.payees.save', action: StepAction.Click }, { target: 'kyc-decision-submit', text: 'tours.payees.save', action: StepAction.Click }] })];
+
+    const problems = findTourProblems(tours, translations);
+
+    expect(problems).toEqual([]);
+  });
+
+  it('with allowSave and a click on a Delete button, still reports the write control', () => {
+    const tours = [tourWith({ allowSave: true, steps: [{ target: { role: TargetRole.Button, name: 'Delete payee' }, text: 'tours.payees.open', action: StepAction.Click }] })];
+
+    const problems = findTourProblems(tours, translations);
+
+    expect(problems).toEqual(['tour payees step 1: clicks write control "Delete payee"']);
+  });
 });
 
 describe('findTourProblems route vars', () => {

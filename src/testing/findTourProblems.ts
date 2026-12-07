@@ -32,7 +32,7 @@ function targetNames(target: StepTarget): string[] {
 
 function writeProblem(where: string, tour: Tour, step: TourStep): string[] {
   if (step.action !== StepAction.Click) return [];
-  const policy = writePolicyOf(tour, true);
+  const policy = writePolicyOf(tour, true, true);
   const name = targetNames(step.target).find((candidate) => isForbiddenWrite(candidate, policy));
   return name === undefined ? [] : [`${where}: clicks write control "${name}"`];
 }

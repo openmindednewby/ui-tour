@@ -4,6 +4,7 @@
 
 - `testTenant` on `TourProvider` / `AppTours`: with `allowWrites`, an `allowSave` tour may also press decision and status actions (approve, reject, submit, send); delete, remove, reset, pay, refund and publish stay refused. Without `testTenant` nothing changes.
 - Guide me disables Next (and ArrowRight) on a click or upload step until the user does it; `useTour().awaitingAction` reports it.
+- `findTourProblems` / `expectValidTours` judge an `allowSave` tour at the test-tenant policy: approve, reject and submit clicks pass; delete, pay and the rest are still reported.
 
 ## 1.9.0
 
