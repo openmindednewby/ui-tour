@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.0
+
+- `FirstRunOffer` renders in flow inside an element marked `data-tour-offer-slot` when the page has one, so the card cannot cover page controls at 360 px; with no slot it stays the fixed card.
+
 ## 1.5.0
 
 - `FirstRunOffer` takes `bottomInset` (px, default 0) and `AppTours` takes `offerBottomInset`: the offer card sits that far above its 12px edge gap, so it clears a fixed bottom bar (a 56px phone section bar).

@@ -54,7 +54,7 @@ Open the picker from a Help menu with `useTour().openPicker()`; F2 opens it anyw
 | `TourProvider` | `tours`, `navigate`, `theme`, `onEvent?`, `user?`, `labels?`, `allowWrites?`, `vars?`, `timing?`, `getPathname?`, `children` |
 | `useTour()` | `start(tourId, mode)`, `next`, `back`, `end`, `togglePause`, `openPicker`, `closePicker`, `active`, `pickerOpen`, `tours` |
 | `TourPicker` | Tours grouped by category, collapsible, step count, Guide me / Show me / Auto per tour; focus starts on the first tour |
-| `FirstRunOffer` | `tourId?`, `mode?`: a dismissible card shown once per user; dismissing or finishing a tour hides it for good |
+| `FirstRunOffer` | `tourId?`, `mode?`: a dismissible card shown once per user; dismissing or finishing a tour hides it for good. Put an element with a `data-tour-offer-slot` attribute on the page and the card renders in flow inside it, so it never covers page controls; with no slot it stays a fixed card |
 | `validateTours(tours)` | `{ valid, errors[] }`: every step needs a target and text; type steps need a value; ids are unique |
 | `findTarget`, `isForbiddenClick` | The element finder and the write-control rule used by the engine |
 | `defaultTourLabels`, `formatLabel` | English defaults; pass translated `labels` (placeholders `{{p1}}`, `{{p2}}`) |
