@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.13.0
+
+- `StepAction.Select` picks an option (by value or label) in a native `<select>` the target is or wraps, firing input + change. It is a write: refused without a write policy; Guide me waits for the user's pick.
+- With `allowSave`, a save-search button ("Save this search", "Save view", "Save the filter") may be pressed like a plain Save; "Save changes" stays refused.
+- `validateTours` reports a select step without a value.
+
 ## 1.10.0
 
 - `testTenant` on `TourProvider` / `AppTours`: with `allowWrites`, an `allowSave` tour may also press decision and status actions (approve, reject, submit, send); delete, remove, reset, pay, refund and publish stay refused. Without `testTenant` nothing changes.

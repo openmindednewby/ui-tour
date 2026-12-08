@@ -15,7 +15,7 @@ export interface GuideAwaitOptions {
 }
 
 function isUserAction(action: StepAction | null): boolean {
-  return action === StepAction.Click || action === StepAction.Upload;
+  return action === StepAction.Click || action === StepAction.Upload || action === StepAction.Select;
 }
 
 function happenedIn(nodeRef: MutableRefObject<Element | null>, event: Event): boolean {
@@ -23,7 +23,7 @@ function happenedIn(nodeRef: MutableRefObject<Element | null>, event: Event): bo
   return node !== null && event.target instanceof Node && node.contains(event.target);
 }
 
-/** In Guide me, waits for the user to do the step's click or upload; a click advances; returns true while Next stays blocked. */
+/** In Guide me, waits for the user to do the step's click, upload or pick; a click advances; returns true while Next stays blocked. */
 export function useGuideAwait({ active, phase, action, nodeRef, next, delayMs }: GuideAwaitOptions): boolean {
   const [doneStep, setDoneStep] = useState<ActiveTour | null>(null);
   const awaits = active !== null && active.mode === TourMode.Guide && phase === StepPhase.Ready && isUserAction(action);
@@ -36,7 +36,7 @@ export function useGuideAwait({ active, phase, action, nodeRef, next, delayMs }:
       timer = setTimeout(next, delayMs);
     };
     const onChange = (event: Event): void => {
-      if (action === StepAction.Upload && happenedIn(nodeRef, event)) setDoneStep(active);
+      if (action !== StepAction.Click && happenedIn(nodeRef, event)) setDoneStep(active);
     };
     document.addEventListener('click', onClick, true);
     document.addEventListener('change', onChange, true);

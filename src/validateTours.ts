@@ -18,6 +18,7 @@ function stepErrors(tourId: string, index: number, step: TourStep): string[] {
   if (!hasTarget(step.target)) errors.push(`${where}: missing target`);
   if (typeof step.text !== 'string' || step.text.trim() === '') errors.push(`${where}: missing text`);
   if (step.action === StepAction.Type && (step.value ?? '') === '') errors.push(`${where}: type step needs a value`);
+  if (step.action === StepAction.Select && (step.value ?? '').trim() === '') errors.push(`${where}: select step needs an option value`);
   if (step.action === StepAction.Upload && (step.value ?? '').trim() === '') errors.push(`${where}: upload step needs a url value`);
   return errors;
 }
