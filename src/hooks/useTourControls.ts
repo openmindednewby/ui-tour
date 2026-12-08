@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { markOfferSeen } from '../engine/firstRunStore';
 import { loadSession, saveSession } from '../engine/tourSession';
 import { TourEventType } from '../enums/TourEventType';
@@ -35,6 +35,14 @@ export function useTourControls(options: ControlsOptions): TourControls {
   const activeRef = useRef(active);
   const optionsRef = useRef(options);
   optionsRef.current = options;
+
+  useEffect(() => {
+    if (activeRef.current !== null) return;
+    const saved = loadSession(options.tours);
+    if (saved === null) return;
+    activeRef.current = saved;
+    setActiveState(saved);
+  }, [options.tours]);
 
   const setActive = useCallback((next: ActiveTour | null) => {
     activeRef.current = next;
