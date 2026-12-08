@@ -69,7 +69,7 @@ async function perform(context: StepRunContext, node: Element): Promise<StepOutc
   }
   if (step.action !== StepAction.Click || !acts) return ready(node, false);
   const name = accessibleName(node);
-  if (!isToggleControl(node) && isForbiddenWrite(name, context.writePolicy)) return { kind: StepOutcomeKind.Refused, node, name };
+  if (!isToggleControl(node) && isForbiddenWrite(name, context.writePolicy, step.cleanup === true)) return { kind: StepOutcomeKind.Refused, node, name };
   const point = centreOf(node);
   await context.moveCursor(point);
   if (context.isCancelled()) return CANCELLED;

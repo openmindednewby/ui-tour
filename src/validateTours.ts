@@ -23,6 +23,20 @@ function stepErrors(tourId: string, index: number, step: TourStep): string[] {
   return errors;
 }
 
+function cleanupErrors(tourId: string, tour: Tour, steps: readonly TourStep[]): string[] {
+  const where = (index: number): string => `tour ${tourId} step ${index + 1}`;
+  const errors: string[] = [];
+  if (tour.allowSave !== true && steps.some((step) => step.creates === true || step.cleanup === true)) errors.push(`tour ${tourId}: creates and cleanup steps need allowSave: true`);
+  steps.forEach((step, index) => {
+    if (step.creates === true && !steps.slice(index + 1).some((later) => later.cleanup === true)) errors.push(`${where(index)}: creates needs a later cleanup step`);
+    if (step.cleanup !== true) return;
+    if (!steps.slice(0, index).some((earlier) => earlier.creates === true)) errors.push(`${where(index)}: cleanup needs an earlier creates step`);
+    if (step.optional === true) errors.push(`${where(index)}: cleanup step cannot be optional`);
+    if (step.action !== StepAction.Click) errors.push(`${where(index)}: cleanup step must be a click`);
+  });
+  return errors;
+}
+
 /** Checks tour data and lists every problem found; `valid` is true only when the list is empty. */
 export function validateTours(tours: readonly Tour[]): TourValidation {
   const errors: string[] = [];
@@ -35,6 +49,7 @@ export function validateTours(tours: readonly Tour[]): TourValidation {
     if (steps.length === 0) errors.push(`tour ${id}: has no steps`);
     if (tour.allowWrites === true && tour.recipe !== true) errors.push(`tour ${id}: allowWrites needs recipe: true`);
     steps.forEach((step, stepIndex) => errors.push(...stepErrors(id, stepIndex, step)));
+    errors.push(...cleanupErrors(id, tour, steps));
   });
   return { valid: errors.length === 0, errors };
 }

@@ -22,6 +22,8 @@ export interface TourStep {
   value?: string;
   optional?: boolean;
   wait?: number;
+  creates?: boolean;
+  cleanup?: boolean;
 }
 
 export interface Tour {
