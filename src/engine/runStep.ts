@@ -3,8 +3,9 @@ import { StepOutcomeKind } from '../enums/StepOutcomeKind';
 import { TourMode } from '../enums/TourMode';
 import { isForbiddenWrite } from '../dom/forbidden';
 import { fileInputOf, uploadFromUrl } from '../dom/upload';
+import { chooseOption, selectOf } from '../dom/select';
+import { WritePolicy } from '../enums/WritePolicy';
 import type { FileFetcher } from '../dom/upload';
-import type { WritePolicy } from '../enums/WritePolicy';
 import { isToggleControl } from '../dom/clickTarget';
 import { centreOf, dispatchClick, typeValue } from '../dom/pointer';
 import { accessibleName, substitute } from '../dom/text';
@@ -47,10 +48,20 @@ async function upload(context: StepRunContext, node: Element): Promise<StepOutco
   return done ? ready(node, false) : MISSING;
 }
 
+async function select(context: StepRunContext, node: Element): Promise<StepOutcome> {
+  if (context.writePolicy === WritePolicy.None) return { kind: StepOutcomeKind.Refused, node, name: accessibleName(node) };
+  const control = selectOf(node);
+  if (control === null) return MISSING;
+  await context.moveCursor(centreOf(node));
+  if (context.isCancelled()) return CANCELLED;
+  return chooseOption(control, substitute(context.step.value ?? '', context.vars)) ? ready(node, true) : MISSING;
+}
+
 async function perform(context: StepRunContext, node: Element): Promise<StepOutcome> {
   const { step, mode } = context;
   const acts = mode !== TourMode.Guide;
   if (step.action === StepAction.Upload) return acts ? upload(context, node) : ready(node, false);
+  if (step.action === StepAction.Select) return acts ? select(context, node) : ready(node, false);
   if (step.action === StepAction.Type) {
     if (acts) await context.moveCursor(centreOf(node));
     await typeValue(node, substitute(step.value ?? '', context.vars), context.timing.typeMs);

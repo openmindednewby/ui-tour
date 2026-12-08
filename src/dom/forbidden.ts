@@ -3,7 +3,7 @@ import type { Tour } from '../types';
 import { normalise } from './text';
 
 const WRITE_CONTROL = /^(save|submit|approve|reject|delete|reset|pay|send|publish)\b/i;
-const PLAIN_SAVE = /^save$/i;
+const PLAIN_SAVE = /^save(( this| the| my)? (search|view|filter|query))?$/i;
 const RECIPE_WRITE = /^(save|submit|send|publish)( changes| draft)?$/i;
 const DENIED_VERB = /\b(delete|remove|reset|pay|approve|reject|refund)\b/i;
 const TEST_TENANT_DENIED = /\b(delete|remove|reset|pay|refund|publish)\b/i;
