@@ -7,6 +7,7 @@ import { useTour } from '../context/TourContext';
 import type { TourContextValue } from '../context/TourContext';
 import { StepAction } from '../enums/StepAction';
 import { TargetRole } from '../enums/TargetRole';
+import type { TourMode } from '../enums/TourMode';
 import type { Tour, TourEvent, TourTheme, TourTiming, TourUser, TourVars } from '../types';
 
 export const testTheme: TourTheme = {
@@ -65,8 +66,10 @@ export interface HarnessOptions {
   withPicker?: boolean;
   withOffer?: boolean;
   offerBottomInset?: number;
+  offerTourId?: string;
   tours?: Tour[];
   vars?: TourVars;
+  modes?: readonly TourMode[];
 }
 
 export interface Harness {
@@ -104,6 +107,7 @@ export function renderTour(options: HarnessOptions = {}): Harness {
     <TourProvider
       tours={options.tours ?? testTours}
       vars={options.vars}
+      modes={options.modes}
       navigate={options.navigate ?? ignoreRoute}
       getPathname={rootPath}
       theme={testTheme}
@@ -114,7 +118,7 @@ export function renderTour(options: HarnessOptions = {}): Harness {
       <Page onPayees={options.onPayees} onSave={options.onSave} />
       <Capture />
       {options.withPicker === true ? <TourPicker /> : null}
-      {options.withOffer === true ? <FirstRunOffer bottomInset={options.offerBottomInset} /> : null}
+      {options.withOffer === true ? <FirstRunOffer tourId={options.offerTourId} bottomInset={options.offerBottomInset} /> : null}
     </TourProvider>,
   );
   return {

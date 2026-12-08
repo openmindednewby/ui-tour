@@ -87,6 +87,10 @@ export function offerChipStyle(spot: DockSpot | null): CSSProperties {
   return { position: 'fixed', right: spot?.right ?? OFFER_EDGE, bottom: spot?.bottom ?? OFFER_EDGE, zIndex: LAYER_Z - 1, display: 'flex', gap: 8 };
 }
 
+export function inlineChipStyle(): CSSProperties {
+  return { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, margin: OFFER_EDGE };
+}
+
 export function inlineOfferStyle(theme: TourTheme): CSSProperties {
   return { ...offerCardStyle(theme), position: 'relative', margin: OFFER_EDGE };
 }

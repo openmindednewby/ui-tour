@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.16.0
+
+- `modes` on `TourProvider` / `AppTours`: the start buttons the picker offers per tour, in order (`[TourMode.Show]` gives Show me only). The first mode is primary, takes picker focus and is the `FirstRunOffer` default when no `mode` is passed. Default `ALL_TOUR_MODES` keeps Guide me / Show me / Auto, so apps that pass nothing are unchanged.
+
 ## 1.13.0
 
 - `StepAction.Select` picks an option (by value or label) in a native `<select>` the target is or wraps, firing input + change. It is a write: refused without a write policy; Guide me waits for the user's pick.

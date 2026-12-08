@@ -1,4 +1,7 @@
+import { TourMode } from './enums/TourMode';
 import type { TourTiming } from './types';
+
+export const ALL_TOUR_MODES: readonly TourMode[] = [TourMode.Guide, TourMode.Show, TourMode.Auto];
 
 export const DEFAULT_TIMING: TourTiming = {
   autoMs: 2000,

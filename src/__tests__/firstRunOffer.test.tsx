@@ -108,6 +108,34 @@ describe('FirstRunOffer', () => {
     expect(card.style.position).not.toBe('fixed');
     slot.remove();
   });
+  it('with a chip offer slot on the page, renders the compact chip in flow inside the slot instead of the card', () => {
+    const slot = document.createElement('div');
+    slot.setAttribute('data-tour-offer-slot', 'chip');
+    document.body.appendChild(slot);
+
+    renderTour({ withOffer: true, user: { id: 'u8' } });
+
+    const chip = screen.getByTestId('tour-offer');
+    expect(chip.parentElement).toBe(slot);
+    expect(chip.getAttribute('data-offer-mode')).toBe('chip');
+    expect(chip.style.position).not.toBe('fixed');
+    slot.remove();
+  });
+
+  it('with a chip offer slot, when the chip is opened, shows the full card outside the slot', () => {
+    const slot = document.createElement('div');
+    slot.setAttribute('data-tour-offer-slot', 'chip');
+    document.body.appendChild(slot);
+    renderTour({ withOffer: true, user: { id: 'u9' } });
+
+    fireEvent.click(screen.getByTestId('tour-offer-open'));
+
+    const card = screen.getByTestId('tour-offer');
+    expect(card.getAttribute('data-offer-mode')).toBe('card');
+    expect(card.parentElement).not.toBe(slot);
+    slot.remove();
+  });
+
   it('with a page control under the bottom-right corner, docks the card where its box leaves the control clickable', async () => {
     const control = mountControl(box(900, 700, 100, 44));
 

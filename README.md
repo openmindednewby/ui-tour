@@ -51,9 +51,9 @@ Open the picker from a Help menu with `useTour().openPicker()`; F2 opens it anyw
 
 | Export | What it is |
 |---|---|
-| `TourProvider` | `tours`, `navigate`, `theme`, `onEvent?`, `user?`, `labels?`, `allowWrites?`, `vars?`, `timing?`, `getPathname?`, `children` |
+| `TourProvider` | `tours`, `navigate`, `theme`, `onEvent?`, `user?`, `labels?`, `allowWrites?`, `vars?`, `timing?`, `getPathname?`, `modes?`, `children` |
 | `useTour()` | `start(tourId, mode)`, `next`, `back`, `end`, `togglePause`, `openPicker`, `closePicker`, `active`, `pickerOpen`, `tours` |
-| `TourPicker` | Tours grouped by category, collapsible, step count, Guide me / Show me / Auto per tour; focus starts on the first tour |
+| `TourPicker` | Tours grouped by category, collapsible, step count, one start button per mode in `modes` (default Guide me / Show me / Auto) per tour; focus starts on the first tour's first mode |
 | `FirstRunOffer` | `tourId?`, `mode?`: a dismissible card shown once per user; dismissing or finishing a tour hides it for good. Put an element with a `data-tour-offer-slot` attribute on the page and the card renders in flow inside it, so it never covers page controls; with no slot it stays a fixed card |
 | `validateTours(tours)` | `{ valid, errors[] }`: every step needs a target and text; type steps need a value; ids are unique |
 | `findTarget`, `isForbiddenClick` | The element finder and the write-control rule used by the engine |
@@ -92,6 +92,7 @@ import { TOURS } from '../tours';
 
 | Prop | What it is |
 |---|---|
+| `modes` | Which start buttons the picker shows, in order, e.g. `[TourMode.Show]`; the first is primary, focused, and the first-run offer's default; default `ALL_TOUR_MODES` |
 | `tours` | Key-based tours: `title`, `category` and each step `text` are translation keys |
 | `translate` | The app translate function (`FM`); a missing key keeps the English default |
 | `theme` | The app theme (`colors`, `palette.primary`, `mode?`, `typography?`); `dark?` overrides the mode |
