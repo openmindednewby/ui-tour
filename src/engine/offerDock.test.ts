@@ -1,52 +1,66 @@
-import { OfferCorner } from '../enums/OfferCorner';
-import { pickOfferCorner } from './offerDock';
+import { OfferDockMode } from '../enums/OfferDockMode';
+import { findOfferSpot, pickOfferDock } from './offerDock';
 
-const SIZE = { width: 360, height: 160 };
+const CARD = { width: 360, height: 160 };
+const CHIP = { width: 300, height: 44 };
 const SPACE = { viewport: { width: 1280, height: 720 }, edge: 12, bottomInset: 0 };
 
-describe('pickOfferCorner', () => {
-  it('with no controls on the page, docks bottom-right', () => {
+describe('findOfferSpot', () => {
+  it('with no controls on the page, docks bottom-right at the edge gap', () => {
     const blockers: never[] = [];
 
-    const corner = pickOfferCorner(SIZE, SPACE, blockers);
+    const spot = findOfferSpot(CARD, SPACE, blockers);
 
-    expect(corner).toBe(OfferCorner.BottomRight);
+    expect(spot).toEqual({ right: 12, bottom: 12 });
   });
 
-  it('with a control under the bottom-right card, docks bottom-left', () => {
+  it('with a control under the bottom-right corner, slides left along the bottom until the card clears it', () => {
     const blockers = [{ left: 1100, top: 640, right: 1200, bottom: 684 }];
 
-    const corner = pickOfferCorner(SIZE, SPACE, blockers);
+    const spot = findOfferSpot(CARD, SPACE, blockers);
 
-    expect(corner).toBe(OfferCorner.BottomLeft);
+    expect(spot).toEqual({ right: 1280 - 1100, bottom: 12 });
   });
 
-  it('with controls under both bottom corners, docks top-right', () => {
-    const blockers = [{ left: 1100, top: 640, right: 1200, bottom: 684 }, { left: 20, top: 640, right: 120, bottom: 684 }];
-
-    const corner = pickOfferCorner(SIZE, SPACE, blockers);
-
-    expect(corner).toBe(OfferCorner.TopRight);
-  });
-
-  it('with controls under every corner, docks where the least control area is covered', () => {
-    const blockers = [
-      { left: 900, top: 548, right: 1268, bottom: 708 },
-      { left: 12, top: 548, right: 372, bottom: 708 },
-      { left: 908, top: 12, right: 1268, bottom: 172 },
-      { left: 300, top: 150, right: 372, bottom: 172 },
-    ];
-
-    const corner = pickOfferCorner(SIZE, SPACE, blockers);
-
-    expect(corner).toBe(OfferCorner.TopLeft);
-  });
-
-  it('with a bottom inset, measures the bottom corners above the inset', () => {
+  it('with a bottom inset, lifts the bottom row above the inset', () => {
     const blockers = [{ left: 1100, top: 670, right: 1200, bottom: 714 }];
 
-    const corner = pickOfferCorner(SIZE, { ...SPACE, bottomInset: 60 }, blockers);
+    const spot = findOfferSpot(CARD, { ...SPACE, bottomInset: 60 }, blockers);
 
-    expect(corner).toBe(OfferCorner.BottomRight);
+    expect(spot).toEqual({ right: 12, bottom: 72 });
+  });
+
+  it('with controls covering the whole page, finds no spot', () => {
+    const blockers = [{ left: 0, top: 0, right: 1280, bottom: 720 }];
+
+    const spot = findOfferSpot(CARD, SPACE, blockers);
+
+    expect(spot).toBeNull();
+  });
+});
+
+describe('pickOfferDock', () => {
+  it('with room for the card, docks the full card', () => {
+    const blockers: never[] = [];
+
+    const dock = pickOfferDock(CARD, CHIP, SPACE, blockers);
+
+    expect(dock.mode).toBe(OfferDockMode.Card);
+  });
+
+  it('with room only for a 44 px strip at the bottom, docks the chip', () => {
+    const blockers = [{ left: 0, top: 0, right: 1280, bottom: 600 }];
+
+    const dock = pickOfferDock(CARD, CHIP, SPACE, blockers);
+
+    expect(dock).toEqual({ mode: OfferDockMode.Chip, spot: { right: 12, bottom: 12 } });
+  });
+
+  it('with no room even for the chip, hides the offer', () => {
+    const blockers = [{ left: 0, top: 0, right: 1280, bottom: 720 }];
+
+    const dock = pickOfferDock(CARD, CHIP, SPACE, blockers);
+
+    expect(dock).toEqual({ mode: OfferDockMode.Hidden, spot: null });
   });
 });

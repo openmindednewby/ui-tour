@@ -3,6 +3,20 @@ import { hasSeenOffer } from '../engine/firstRunStore';
 import { TourMode } from '../enums/TourMode';
 import { renderTour } from './harness';
 
+let rects: jest.SpyInstance | undefined;
+
+afterEach(() => rects?.mockRestore());
+
+function mountControl(rect: DOMRect): HTMLButtonElement {
+  const control = document.createElement('button');
+  document.body.appendChild(control);
+  rects = jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function measure(this: Element) {
+    if (this === control) return rect;
+    return this.getAttribute('data-offer-mode') === 'chip' ? box(0, 0, 300, 44) : box(0, 0, 360, 160);
+  });
+  return control;
+}
+
 function box(left: number, top: number, width: number, height: number): DOMRect {
   return { left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) } as DOMRect;
 }
@@ -94,18 +108,31 @@ describe('FirstRunOffer', () => {
     expect(card.style.position).not.toBe('fixed');
     slot.remove();
   });
-  it('with a page control under the bottom-right corner, docks the card in a corner that leaves the control clickable', async () => {
-    const control = document.createElement('button');
-    document.body.appendChild(control);
-    const rects = jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function measure(this: Element) {
-      return this === control ? box(900, 700, 100, 44) : box(0, 0, 360, 160);
-    });
+  it('with a page control under the bottom-right corner, docks the card where its box leaves the control clickable', async () => {
+    const control = mountControl(box(900, 700, 100, 44));
 
     renderTour({ withOffer: true, user: { id: 'u7' } });
 
-    await waitFor(() => expect(screen.getByTestId('tour-offer').style.left).toBe('12px'));
-    expect(screen.getByTestId('tour-offer').style.right).toBe('');
-    rects.mockRestore();
+    await waitFor(() => expect(Number.parseFloat(screen.getByTestId('tour-offer').style.right)).toBeGreaterThanOrEqual(1024 - 900));
+    control.remove();
+  });
+
+  it('with controls everywhere the full card could go, shows the compact chip with open and dismiss', async () => {
+    const control = mountControl(box(0, 0, 1024, 600));
+
+    renderTour({ withOffer: true, user: { id: 'u8' } });
+
+    await waitFor(() => expect(screen.getByTestId('tour-offer-open')).toBeTruthy());
+    expect(screen.getByTestId('tour-offer-dismiss')).toBeTruthy();
+    control.remove();
+  });
+
+  it('with controls under every spot even the chip could take, hides the offer so it cannot catch a click', async () => {
+    const control = mountControl(box(0, 0, 1024, 768));
+
+    renderTour({ withOffer: true, user: { id: 'u9' } });
+
+    await waitFor(() => expect(screen.getByTestId('tour-offer').style.visibility).toBe('hidden'));
     control.remove();
   });
 });

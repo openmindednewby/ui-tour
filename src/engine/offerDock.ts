@@ -1,4 +1,4 @@
-import { isLeftCorner, isTopCorner, OfferCorner } from '../enums/OfferCorner';
+import { OfferDockMode } from '../enums/OfferDockMode';
 
 export interface DockBox {
   left: number;
@@ -18,25 +18,50 @@ export interface DockSpace {
   bottomInset: number;
 }
 
-const CORNERS: readonly OfferCorner[] = [OfferCorner.BottomRight, OfferCorner.BottomLeft, OfferCorner.TopRight, OfferCorner.TopLeft];
-
-function cornerBox(corner: OfferCorner, size: DockSize, space: DockSpace): DockBox {
-  const left = isLeftCorner(corner) ? space.edge : space.viewport.width - space.edge - size.width;
-  const top = isTopCorner(corner) ? space.edge : space.viewport.height - space.edge - space.bottomInset - size.height;
-  return { left, top, right: left + size.width, bottom: top + size.height };
+export interface DockSpot {
+  right: number;
+  bottom: number;
 }
 
-function overlapArea(a: DockBox, b: DockBox): number {
-  const width = Math.min(a.right, b.right) - Math.max(a.left, b.left);
-  const height = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
-  return width > 0 && height > 0 ? width * height : 0;
+export interface OfferDock {
+  mode: OfferDockMode;
+  spot: DockSpot | null;
 }
 
-/** The first corner whose card box covers no page control; the least covering corner when every corner covers one. */
-export function pickOfferCorner(size: DockSize, space: DockSpace, blockers: readonly DockBox[]): OfferCorner {
-  const scored = CORNERS.map((corner) => {
-    const box = cornerBox(corner, size, space);
-    return { corner, covered: blockers.reduce((sum, blocker) => sum + overlapArea(box, blocker), 0) };
-  });
-  return scored.reduce((best, next) => (next.covered < best.covered ? next : best)).corner;
+const SLIDE_STEP = 24;
+
+function slide(from: number, to: number): number[] {
+  const positions: number[] = [];
+  for (let at = from; at >= to; at -= SLIDE_STEP) positions.push(at);
+  return positions;
+}
+
+function candidateBoxes(size: DockSize, space: DockSpace): DockBox[] {
+  const maxLeft = space.viewport.width - space.edge - size.width;
+  const maxTop = space.viewport.height - space.edge - space.bottomInset - size.height;
+  const box = (left: number, top: number): DockBox => ({ left, top, right: left + size.width, bottom: top + size.height });
+  return [
+    ...slide(maxLeft, space.edge).map((left) => box(left, maxTop)),
+    ...slide(maxTop, space.edge).map((top) => box(maxLeft, top)),
+    ...slide(maxLeft, space.edge).map((left) => box(left, space.edge)),
+    ...slide(maxTop, space.edge).map((top) => box(space.edge, top)),
+  ];
+}
+
+function overlaps(a: DockBox, b: DockBox): boolean {
+  return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+}
+
+/** The first spot along the bottom, right, top then left edge, from bottom-right, where a box of `size` covers no blocker; null when none is free. */
+export function findOfferSpot(size: DockSize, space: DockSpace, blockers: readonly DockBox[]): DockSpot | null {
+  const free = candidateBoxes(size, space).find((box) => blockers.every((blocker) => !overlaps(box, blocker)));
+  return free === undefined ? null : { right: space.viewport.width - free.right, bottom: space.viewport.height - free.bottom };
+}
+
+/** The full card where it fits clear of every blocker, else the compact chip, else hidden. */
+export function pickOfferDock(card: DockSize, chip: DockSize, space: DockSpace, blockers: readonly DockBox[]): OfferDock {
+  const cardSpot = findOfferSpot(card, space, blockers);
+  if (cardSpot !== null) return { mode: OfferDockMode.Card, spot: cardSpot };
+  const chipSpot = findOfferSpot(chip, space, blockers);
+  return chipSpot === null ? { mode: OfferDockMode.Hidden, spot: null } : { mode: OfferDockMode.Chip, spot: chipSpot };
 }
