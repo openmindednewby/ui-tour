@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.17.0
+
+- Chip offer slot: a host element with `data-tour-offer-slot="chip"` holds `FirstRunOffer` as a compact dismissible chip in the page flow, at every width; pressing the chip opens the full offer card. Without a chip slot nothing changes.
+
 ## 1.16.0
 
 - `modes` on `TourProvider` / `AppTours`: the start buttons the picker offers per tour, in order (`[TourMode.Show]` gives Show me only). The first mode is primary, takes picker focus and is the `FirstRunOffer` default when no `mode` is passed. Default `ALL_TOUR_MODES` keeps Guide me / Show me / Auto, so apps that pass nothing are unchanged.
