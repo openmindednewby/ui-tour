@@ -1,6 +1,7 @@
 import { fontStack } from '../fontStack';
 import type { CSSProperties } from 'react';
-import { LAYER_Z, MIN_HIT } from '../constants';
+import { LAYER_Z, MIN_HIT, OFFER_EDGE } from '../constants';
+import { isLeftCorner, isTopCorner, OfferCorner } from '../enums/OfferCorner';
 import type { TourTheme } from '../types';
 
 export function backdropStyle(theme: TourTheme): CSSProperties {
@@ -55,8 +56,6 @@ export function tourRowStyle(theme: TourTheme): CSSProperties {
   return { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '10px 0', borderTop: `1px solid ${theme.divider}` };
 }
 
-const OFFER_EDGE = 12;
-
 function offerCardStyle(theme: TourTheme): CSSProperties {
   return {
     boxSizing: 'border-box',
@@ -71,12 +70,12 @@ function offerCardStyle(theme: TourTheme): CSSProperties {
   };
 }
 
-export function offerStyle(theme: TourTheme, bottomInset = 0): CSSProperties {
+export function offerStyle(theme: TourTheme, bottomInset = 0, corner = OfferCorner.BottomRight): CSSProperties {
   return {
     ...offerCardStyle(theme),
     position: 'fixed',
-    right: OFFER_EDGE,
-    bottom: OFFER_EDGE + bottomInset,
+    ...(isLeftCorner(corner) ? { left: OFFER_EDGE } : { right: OFFER_EDGE }),
+    ...(isTopCorner(corner) ? { top: OFFER_EDGE } : { bottom: OFFER_EDGE + bottomInset }),
     zIndex: LAYER_Z - 1,
     width: 'min(360px, calc(100vw - 24px))',
   };
