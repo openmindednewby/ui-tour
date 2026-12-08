@@ -58,4 +58,22 @@ describe('TourPicker', () => {
 
     expect(screen.queryByTestId('tour-picker')).toBeNull();
   });
+
+  it('with modes set to Show only, offers only Show me per tour and focuses it', () => {
+    renderTour({ withPicker: true, modes: [TourMode.Show] });
+
+    fireEvent.keyDown(window, { key: 'F2' });
+
+    expect(screen.getByTestId('tour-row-payees').querySelectorAll('button')).toHaveLength(1);
+    expect(document.activeElement).toBe(screen.getByTestId('tour-start-payees-show'));
+  });
+
+  it('with modes set to Show only, the first-run offer starts its tour in show mode', () => {
+    const onEvent = jest.fn();
+    renderTour({ withOffer: true, user: { id: 'u-show' }, offerTourId: 'payees', modes: [TourMode.Show], onEvent });
+
+    fireEvent.click(screen.getByTestId('tour-offer-start'));
+
+    expect(onEvent).toHaveBeenCalledWith({ type: TourEventType.Start, tourId: 'payees', mode: TourMode.Show });
+  });
 });

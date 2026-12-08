@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import { Platform } from 'react-native';
-import { DEFAULT_TIMING } from '../constants';
+import { ALL_TOUR_MODES, DEFAULT_TIMING } from '../constants';
 import { TourContext } from '../context/TourContext';
+import type { TourMode } from '../enums/TourMode';
 import { inertTour } from '../engine/inertTour';
 import { useTourEngine } from '../hooks/useTourEngine';
 import type { TourLabels } from '../labels';
@@ -21,6 +22,7 @@ export interface TourProviderProps {
   vars?: TourVars;
   timing?: Partial<TourTiming>;
   getPathname?: () => string;
+  modes?: readonly TourMode[];
   children?: ReactNode;
 }
 
@@ -44,6 +46,7 @@ function WebTourProvider(props: TourProviderProps): ReactElement {
     timing,
     theme: props.theme,
     labels: props.labels,
+    modes: props.modes ?? ALL_TOUR_MODES,
   });
   return (
     <TourContext.Provider value={value}>
@@ -53,8 +56,8 @@ function WebTourProvider(props: TourProviderProps): ReactElement {
   );
 }
 
-function NativeTourProvider({ tours, theme, labels, children }: TourProviderProps): ReactElement {
-  const value = useMemo(() => inertTour(tours, theme, labels), [tours, theme, labels]);
+function NativeTourProvider({ tours, theme, labels, modes, children }: TourProviderProps): ReactElement {
+  const value = useMemo(() => inertTour(tours, theme, labels, modes), [tours, theme, labels, modes]);
   return <TourContext.Provider value={value}>{children}</TourContext.Provider>;
 }
 

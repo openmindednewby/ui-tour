@@ -2,6 +2,7 @@ import type { ReactElement, Ref } from 'react';
 import { useTour } from '../context/TourContext';
 import { TourMode } from '../enums/TourMode';
 import { formatLabel } from '../labels';
+import type { TourLabels } from '../labels';
 import type { Tour } from '../types';
 import { groupButtonStyle, mutedStyle, tourRowStyle } from './panelStyles';
 import { TourButton } from './TourButton';
@@ -21,13 +22,18 @@ export function groupTours(tours: readonly Tour[]): TourGroup[] {
   return groups;
 }
 
+function modeLabel(labels: TourLabels, mode: TourMode): string {
+  if (mode === TourMode.Guide) return labels.guideMe;
+  return mode === TourMode.Show ? labels.showMe : labels.auto;
+}
+
 interface PickerRowProps {
   tour: Tour;
   firstButtonRef?: Ref<HTMLButtonElement>;
 }
 
 function PickerRow({ tour, firstButtonRef }: PickerRowProps): ReactElement {
-  const { theme, labels, start } = useTour();
+  const { theme, labels, modes, start } = useTour();
   return (
     <div data-testid={`tour-row-${tour.id}`} style={tourRowStyle(theme)}>
       <span style={{ flex: '1 1 160px' }}>
@@ -35,9 +41,9 @@ function PickerRow({ tour, firstButtonRef }: PickerRowProps): ReactElement {
         <br />
         <small style={mutedStyle(theme)}>{formatLabel(labels.stepCount, tour.steps.length)}</small>
       </span>
-      <TourButton label={labels.guideMe} onPress={() => start(tour.id, TourMode.Guide)} theme={theme} testID={`tour-start-${tour.id}-guide`} buttonRef={firstButtonRef} primary />
-      <TourButton label={labels.showMe} onPress={() => start(tour.id, TourMode.Show)} theme={theme} testID={`tour-start-${tour.id}-show`} />
-      <TourButton label={labels.auto} onPress={() => start(tour.id, TourMode.Auto)} theme={theme} testID={`tour-start-${tour.id}-auto`} />
+      {modes.map((mode, index) => (
+        <TourButton key={mode} label={modeLabel(labels, mode)} onPress={() => start(tour.id, mode)} theme={theme} testID={`tour-start-${tour.id}-${mode}`} buttonRef={index === 0 ? firstButtonRef : undefined} primary={index === 0} />
+      ))}
     </div>
   );
 }

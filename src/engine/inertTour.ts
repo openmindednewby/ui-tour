@@ -1,3 +1,5 @@
+import { ALL_TOUR_MODES } from '../constants';
+import type { TourMode } from '../enums/TourMode';
 import type { TourContextValue } from '../context/TourContext';
 import { defaultTourLabels } from '../labels';
 import type { TourLabels } from '../labels';
@@ -6,7 +8,7 @@ import { IDLE_VIEW } from './stepEffects';
 
 const ignore = (): void => undefined;
 
-export function inertTour(tours: readonly Tour[], theme: TourTheme, labels?: Partial<TourLabels>): TourContextValue {
+export function inertTour(tours: readonly Tour[], theme: TourTheme, labels?: Partial<TourLabels>, modes: readonly TourMode[] = ALL_TOUR_MODES): TourContextValue {
   return {
     active: null,
     paused: false,
@@ -23,6 +25,7 @@ export function inertTour(tours: readonly Tour[], theme: TourTheme, labels?: Par
     tours,
     theme,
     labels: { ...defaultTourLabels, ...labels },
+    modes,
     user: null,
     vars: {},
     view: IDLE_VIEW,

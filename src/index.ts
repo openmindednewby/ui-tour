@@ -11,7 +11,7 @@ export { findTarget } from './dom/findTarget';
 export { isForbiddenClick, isForbiddenWrite, writePolicyOf } from './dom/forbidden';
 export { defaultTourLabels, formatLabel } from './labels';
 export type { TourLabels } from './labels';
-export { DEFAULT_TIMING } from './constants';
+export { ALL_TOUR_MODES, DEFAULT_TIMING } from './constants';
 export { fontStack } from './fontStack';
 export { TourMode } from './enums/TourMode';
 export { StepAction } from './enums/StepAction';

@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import type { TourMode } from '../enums/TourMode';
 import type { TourContextValue } from '../context/TourContext';
 import { stepOf } from '../engine/stepEffects';
 import { defaultTourLabels } from '../labels';
@@ -21,6 +22,7 @@ export interface TourEngineOptions {
   timing: TourTiming;
   theme: TourTheme;
   labels?: Partial<TourLabels>;
+  modes: readonly TourMode[];
 }
 
 export function useTourEngine(options: TourEngineOptions): TourContextValue {
@@ -37,6 +39,7 @@ export function useTourEngine(options: TourEngineOptions): TourContextValue {
     tours: options.tours,
     theme: options.theme,
     labels,
+    modes: options.modes,
     user: options.user,
     vars: options.vars,
     view: runner.view,

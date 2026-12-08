@@ -18,8 +18,8 @@ export interface FirstRunOfferProps {
 }
 
 /** Dismissible "take a tour" card, shown once per signed-in user; in flow inside a `data-tour-offer-slot` host element, else docked where it covers no page control. */
-export function FirstRunOffer({ tourId, mode = TourMode.Guide, bottomInset = 0 }: FirstRunOfferProps): ReactElement | null {
-  const { user, active, start, openPicker, theme, labels } = useTour();
+export function FirstRunOffer({ tourId, mode, bottomInset = 0 }: FirstRunOfferProps): ReactElement | null {
+  const { user, active, start, openPicker, theme, labels, modes } = useTour();
   const [dismissed, setDismissed] = useState(false);
   const hidden = typeof document === 'undefined' || user === null || active !== null || dismissed || hasSeenOffer(user.id);
   const slot = useOfferSlot(!hidden);
@@ -34,7 +34,7 @@ export function FirstRunOffer({ tourId, mode = TourMode.Guide, bottomInset = 0 }
   };
   const take = (): void => {
     close();
-    if (tourId !== undefined) start(tourId, mode);
+    if (tourId !== undefined) start(tourId, mode ?? modes[0] ?? TourMode.Show);
     else openPicker();
   };
   if (docked && dock.mode === OfferDockMode.Chip) {
