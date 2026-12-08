@@ -9,7 +9,7 @@ import { inlineOfferStyle, offerStyle } from './panelStyles';
 import { OfferChip } from './OfferChip';
 import { TourButton } from './TourButton';
 import { OFFER_MODE_ATTR, useOfferDock } from '../hooks/useOfferDock';
-import { useOfferSlot } from '../hooks/useOfferSlot';
+import { isChipSlot, useOfferSlot } from '../hooks/useOfferSlot';
 
 export interface FirstRunOfferProps {
   tourId?: string;
@@ -17,7 +17,7 @@ export interface FirstRunOfferProps {
   bottomInset?: number;
 }
 
-/** Dismissible "take a tour" card, shown once per signed-in user; in flow inside a `data-tour-offer-slot` host element, else docked where it covers no page control. */
+/** Dismissible "take a tour" offer, once per user: in flow in a `data-tour-offer-slot` host (a compact chip when it is `chip`), else docked off page controls. */
 export function FirstRunOffer({ tourId, mode, bottomInset = 0 }: FirstRunOfferProps): ReactElement | null {
   const { user, active, start, openPicker, theme, labels, modes } = useTour();
   const [dismissed, setDismissed] = useState(false);
@@ -25,7 +25,9 @@ export function FirstRunOffer({ tourId, mode, bottomInset = 0 }: FirstRunOfferPr
   const slot = useOfferSlot(!hidden);
   const [element, setElement] = useState<HTMLDivElement | null>(null);
   const [opened, setOpened] = useState(false);
-  const docked = slot === null && !opened;
+  const chipSlot = isChipSlot(slot);
+  const cardSlot = chipSlot ? null : slot;
+  const docked = cardSlot === null && !opened && !chipSlot;
   const dock = useOfferDock(docked ? element : null, bottomInset);
   if (hidden) return null;
   const close = (): void => {
@@ -37,11 +39,14 @@ export function FirstRunOffer({ tourId, mode, bottomInset = 0 }: FirstRunOfferPr
     if (tourId !== undefined) start(tourId, mode ?? modes[0] ?? TourMode.Show);
     else openPicker();
   };
+  if (chipSlot && !opened && slot !== null) {
+    return createPortal(<OfferChip ref={setElement} inline spot={null} onOpen={() => setOpened(true)} onDismiss={close} />, slot);
+  }
   if (docked && dock.mode === OfferDockMode.Chip) {
     return createPortal(<OfferChip ref={setElement} spot={dock.spot} onOpen={() => setOpened(true)} onDismiss={close} />, document.body);
   }
   return createPortal(
-    <div ref={setElement} {...{ [OFFER_MODE_ATTR]: OfferDockMode.Card }} role="region" aria-label={labels.offerTitle} data-tour-overlay="" data-testid="tour-offer" style={slot === null ? offerStyle(theme, bottomInset, docked ? dock : null) : inlineOfferStyle(theme)}>
+    <div ref={setElement} {...{ [OFFER_MODE_ATTR]: OfferDockMode.Card }} role="region" aria-label={labels.offerTitle} data-tour-overlay="" data-testid="tour-offer" style={cardSlot === null ? offerStyle(theme, bottomInset, docked ? dock : null) : inlineOfferStyle(theme)}>
       <strong>{labels.offerTitle}</strong>
       <p style={{ margin: '6px 0 12px', color: theme.muted }}>{labels.offerBody}</p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -49,6 +54,6 @@ export function FirstRunOffer({ tourId, mode, bottomInset = 0 }: FirstRunOfferPr
         <TourButton label={labels.offerDismiss} onPress={close} theme={theme} testID="tour-offer-dismiss" />
       </div>
     </div>,
-    slot ?? document.body,
+    cardSlot ?? document.body,
   );
 }
