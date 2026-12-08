@@ -13,3 +13,4 @@ export const RING_PADDING = 6;
 export const MIN_HIT = 44;
 export const DISABLED_OPACITY = 0.5;
 export const LAYER_Z = 2147483640;
+export const OFFER_EDGE = 12;

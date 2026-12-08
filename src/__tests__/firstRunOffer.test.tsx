@@ -1,7 +1,11 @@
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { hasSeenOffer } from '../engine/firstRunStore';
 import { TourMode } from '../enums/TourMode';
 import { renderTour } from './harness';
+
+function box(left: number, top: number, width: number, height: number): DOMRect {
+  return { left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) } as DOMRect;
+}
 
 describe('FirstRunOffer', () => {
   beforeEach(() => {
@@ -89,5 +93,19 @@ describe('FirstRunOffer', () => {
     expect(card.parentElement).toBe(slot);
     expect(card.style.position).not.toBe('fixed');
     slot.remove();
+  });
+  it('with a page control under the bottom-right corner, docks the card in a corner that leaves the control clickable', async () => {
+    const control = document.createElement('button');
+    document.body.appendChild(control);
+    const rects = jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function measure(this: Element) {
+      return this === control ? box(900, 700, 100, 44) : box(0, 0, 360, 160);
+    });
+
+    renderTour({ withOffer: true, user: { id: 'u7' } });
+
+    await waitFor(() => expect(screen.getByTestId('tour-offer').style.left).toBe('12px'));
+    expect(screen.getByTestId('tour-offer').style.right).toBe('');
+    rects.mockRestore();
+    control.remove();
   });
 });
