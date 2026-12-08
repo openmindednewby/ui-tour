@@ -1,7 +1,8 @@
 import { fontStack } from '../fontStack';
 import type { CSSProperties } from 'react';
 import { LAYER_Z, MIN_HIT, OFFER_EDGE } from '../constants';
-import { isLeftCorner, isTopCorner, OfferCorner } from '../enums/OfferCorner';
+import type { DockSpot, OfferDock } from '../engine/offerDock';
+import { OfferDockMode } from '../enums/OfferDockMode';
 import type { TourTheme } from '../types';
 
 export function backdropStyle(theme: TourTheme): CSSProperties {
@@ -70,15 +71,20 @@ function offerCardStyle(theme: TourTheme): CSSProperties {
   };
 }
 
-export function offerStyle(theme: TourTheme, bottomInset = 0, corner = OfferCorner.BottomRight): CSSProperties {
+export function offerStyle(theme: TourTheme, bottomInset = 0, dock: OfferDock | null = null): CSSProperties {
   return {
     ...offerCardStyle(theme),
     position: 'fixed',
-    ...(isLeftCorner(corner) ? { left: OFFER_EDGE } : { right: OFFER_EDGE }),
-    ...(isTopCorner(corner) ? { top: OFFER_EDGE } : { bottom: OFFER_EDGE + bottomInset }),
+    right: dock?.spot?.right ?? OFFER_EDGE,
+    bottom: dock?.spot?.bottom ?? OFFER_EDGE + bottomInset,
     zIndex: LAYER_Z - 1,
     width: 'min(360px, calc(100vw - 24px))',
+    visibility: dock?.mode === OfferDockMode.Hidden ? 'hidden' : 'visible',
   };
+}
+
+export function offerChipStyle(spot: DockSpot | null): CSSProperties {
+  return { position: 'fixed', right: spot?.right ?? OFFER_EDGE, bottom: spot?.bottom ?? OFFER_EDGE, zIndex: LAYER_Z - 1, display: 'flex', gap: 8 };
 }
 
 export function inlineOfferStyle(theme: TourTheme): CSSProperties {
