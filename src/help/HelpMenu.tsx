@@ -4,6 +4,7 @@ import { Modal, Pressable, Text, View, useWindowDimensions } from 'react-native'
 
 import { MENU_MIN, onboardingStyles as s } from './helpOnboardingStyles';
 import { menuAnchor, type MenuAnchor } from './menuAnchor';
+import { revealStyle } from './menuReveal';
 import { useFocusOnShow } from './useFocusOnShow';
 
 import type { HelpMenuItem } from './helpOnboardingTypes';
@@ -25,8 +26,12 @@ export const HelpMenu = ({ label, hint, items, theme, triggerColor, testID = 'he
   const trigger = useRef<View | null>(null);
   const { width } = useWindowDimensions();
   const font = { fontFamily: theme.fontFamily };
-  const close = (): void => setOpen(false);
+  const close = (): void => {
+    setOpen(false);
+    setAnchor(null);
+  };
   const first = useFocusOnShow(open);
+  const hidden = revealStyle(anchor !== null);
   const openMenu = (): void => {
     setOpen(true);
     const node = trigger.current as (View & { getBoundingClientRect?: () => DOMRect }) | null;
@@ -43,7 +48,7 @@ export const HelpMenu = ({ label, hint, items, theme, triggerColor, testID = 'he
       </Pressable>
       <Modal transparent animationType="none" visible={open} onRequestClose={close}>
         <Pressable accessibilityHint={hint} accessibilityLabel={label} style={s.fill} testID={`${testID}-outside`} onPress={close} />
-        <View accessibilityRole="menu" style={[s.menu, anchor, { backgroundColor: theme.surface, borderColor: theme.divider, borderRadius: theme.radius }]} testID={testID}>
+        <View accessibilityRole="menu" pointerEvents={hidden === null ? 'auto' : 'none'} style={[s.menu, anchor, { backgroundColor: theme.surface, borderColor: theme.divider, borderRadius: theme.radius }, hidden]} testID={testID}>
           {items.map((item, at) => (
             <Pressable
               key={item.id}
