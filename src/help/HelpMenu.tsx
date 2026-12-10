@@ -38,7 +38,7 @@ export const HelpMenu = ({ label, hint, items, theme, triggerColor, testID = 'he
   };
   return (
     <>
-      <Pressable accessibilityHint={hint} accessibilityLabel={label} accessibilityRole="button" accessibilityState={{ expanded: open }} ref={trigger} style={s.trigger} testID={`${testID}-trigger`} onPress={openMenu}>
+      <Pressable accessibilityHint={hint} accessibilityLabel={label} accessibilityRole="button" aria-expanded={open} aria-haspopup="menu" ref={trigger} style={s.trigger} testID={`${testID}-trigger`} onPress={openMenu}>
         <Text style={[s.label, font, { color: triggerColor ?? theme.onSurface }]}>{label}</Text>
       </Pressable>
       <Modal transparent animationType="none" visible={open} onRequestClose={close}>

@@ -29,7 +29,7 @@ export const PageHelpButton = ({ title, summary, onOpen, theme, labels = default
   const primary = useFocusOnShow(open);
   return (
     <>
-      <Pressable accessibilityHint={labels.buttonHint} accessibilityLabel={labels.button} accessibilityRole="button" style={[s.iconButton, { borderColor: theme.divider }]} testID={`${testID}-button`} onPress={(): void => setOpen(true)}>
+      <Pressable accessibilityHint={labels.buttonHint} accessibilityLabel={labels.button} accessibilityRole="button" aria-expanded={open} aria-haspopup="dialog" style={[s.iconButton, { borderColor: theme.divider }]} testID={`${testID}-button`} onPress={(): void => setOpen(true)}>
         <Text style={[s.label, font, { color: theme.accentText ?? theme.accent }]}>{GLYPH}</Text>
       </Pressable>
       <Modal transparent animationType="none" visible={open} onRequestClose={close}>
