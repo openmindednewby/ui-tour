@@ -19,7 +19,7 @@ const MENU_TOP = 56;
 const MENU_SIDE = 12;
 const CHECK = 22;
 
-export { RING_PAD };
+export { MENU_MIN, RING_PAD };
 
 export const onboardingStyles = StyleSheet.create({
   fill: { bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 },
