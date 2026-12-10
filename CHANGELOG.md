@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.17.4
+
+- `HelpMenu`: the menu stays invisible and click-through until the trigger is measured, and forgets its spot on close, so it never paints at a provisional spot and then jumps (POPOVER-JUMP-1).
+
 ## 1.17.0
 
 - Chip offer slot: a host element with `data-tour-offer-slot="chip"` holds `FirstRunOffer` as a compact dismissible chip in the page flow, at every width; pressing the chip opens the full offer card. Without a chip slot nothing changes.
