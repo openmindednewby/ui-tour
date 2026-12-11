@@ -19,6 +19,9 @@ export { WritePolicy } from './enums/WritePolicy';
 export { TargetRole } from './enums/TargetRole';
 export { TourEventType } from './enums/TourEventType';
 export { StepPhase } from './enums/StepPhase';
+export { TourRunState } from './enums/TourRunState';
+export { TourFailReason } from './enums/TourFailReason';
+export { runStateAttribute } from './engine/tourRun';
 export type {
   ActiveTour,
   Point,
@@ -28,6 +31,7 @@ export type {
   TargetRect,
   Tour,
   TourEvent,
+  TourRun,
   TourStep,
   TourTheme,
   TourTiming,

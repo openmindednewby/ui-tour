@@ -2,7 +2,9 @@ import type { StepAction } from './enums/StepAction';
 import type { StepPhase } from './enums/StepPhase';
 import type { TargetRole } from './enums/TargetRole';
 import type { TourEventType } from './enums/TourEventType';
+import type { TourFailReason } from './enums/TourFailReason';
 import type { TourMode } from './enums/TourMode';
+import type { TourRunState } from './enums/TourRunState';
 
 export interface RoleTarget {
   role: TargetRole;
@@ -42,6 +44,14 @@ export interface TourEvent {
   tourId: string;
   mode: TourMode;
   skipped?: number;
+}
+
+export interface TourRun {
+  state: TourRunState;
+  tourId: string;
+  mode: TourMode | null;
+  step: number;
+  reason: TourFailReason | null;
 }
 
 export interface TourUser {

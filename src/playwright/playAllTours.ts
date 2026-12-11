@@ -8,6 +8,9 @@ const CLOSED_GROUPS = '[data-testid^="tour-group-"][aria-expanded="false"]';
 const PICKER = '[data-testid="tour-picker"]';
 const CAPTION = '[data-testid="tour-caption"]';
 const SKIP = '[data-testid="tour-skip"]';
+const RUN_STATE = '[data-testid="tour-run-state"]';
+const FAILED_PREFIX = 'failed';
+const REFUSED_REASON = 'refused';
 const GONE_POLLS = 2;
 const DEFAULT_STEP_TIMEOUT_MS = 30000;
 const DEFAULT_POLL_MS = 250;
@@ -61,12 +64,24 @@ function result(tourId: string, state: RunState, reason?: TourRunFailure): TourR
 
 /** Reads a numeric caption attribute; null when the caption unmounted between the count and the read. */
 async function readNumber(page: TourPage, name: string): Promise<number | null> {
+  const value = await readAttribute(page, CAPTION, name);
+  return value === null ? null : Number(value);
+}
+
+async function readAttribute(page: TourPage, selector: string, name: string): Promise<string | null> {
   try {
-    const value = await page.locator(CAPTION).first().getAttribute(name, { timeout: READ_TIMEOUT_MS });
-    return value === null ? null : Number(value);
+    return await page.locator(selector).first().getAttribute(name, { timeout: READ_TIMEOUT_MS });
   } catch {
     return null;
   }
+}
+
+/** Reads the run-state marker; a failed Auto run stops on its step, so it is reported at once. */
+async function readRunFailure(page: TourPage): Promise<TourRunFailure | null> {
+  const state = await readAttribute(page, RUN_STATE, 'data-tour-run-state');
+  if (state === null || !state.startsWith(FAILED_PREFIX)) return null;
+  const reason = await readAttribute(page, RUN_STATE, 'data-tour-run-reason');
+  return reason === REFUSED_REASON ? TourRunFailure.WriteRefused : TourRunFailure.TargetMissing;
 }
 
 async function observe(page: TourPage, tourId: string, state: RunState, timeoutMs: number): Promise<TourRunResult | null> {
@@ -88,6 +103,8 @@ async function observe(page: TourPage, tourId: string, state: RunState, timeoutM
     state.step = step;
     state.sinceChangeMs = 0;
   }
+  const failure = await readRunFailure(page);
+  if (failure !== null) return result(tourId, state, failure);
   if ((await page.locator(SKIP).count()) > 0) return result(tourId, state, TourRunFailure.TargetMissing);
   return state.sinceChangeMs >= timeoutMs ? result(tourId, state, TourRunFailure.Stuck) : null;
 }

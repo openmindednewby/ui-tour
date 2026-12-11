@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react';
 import type { TourMode } from '../enums/TourMode';
 import type { TourControls } from '../hooks/useTourControls';
 import type { TourLabels } from '../labels';
-import type { Point, StepView, Tour, TourTheme, TourUser, TourVars } from '../types';
+import type { Point, StepView, Tour, TourRun, TourTheme, TourUser, TourVars } from '../types';
 
 export interface TourContextValue extends TourControls {
   tours: readonly Tour[];
@@ -15,6 +15,7 @@ export interface TourContextValue extends TourControls {
   cursor: Point | null;
   ripple: Point | null;
   awaitingAction: boolean;
+  run: TourRun;
 }
 
 export const TourContext = createContext<TourContextValue | null>(null);

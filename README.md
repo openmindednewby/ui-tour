@@ -146,6 +146,8 @@ test('every tour plays to the end in Auto', async ({ page }) => expectAllToursPl
 
 It plays every tour in the picker in Auto and fails with `tour <id> step <n>/<m>: <reason>` (target missing, stuck, closed early, never started). The caption carries `data-tour-id`, `data-tour-step`, `data-tour-steps` and `data-tour-skipped` (optional steps the engine skipped this run) for runners; `tour_finish` events carry the same `skipped` count. A tour that skipped more than `maxSkippedRatio` x its steps (default 0.25) fails: `expectAllToursPlay(page, { maxSkippedRatio: 0.5 })`. `expo-router` and `@playwright/test` are optional peers.
 
+In Auto a non-optional step whose target is missing or whose write is refused stops the run on that step. A hidden `[data-testid="tour-run-state"]` element carries `data-tour-run-state` (`idle`, `running`, `passed`, `quit` or `failed:<step>`), `data-tour-run-tour` and `data-tour-run-reason` (`missing` or `refused`), so a spec can assert one tour played to the end: `await expect(page.getByTestId('tour-run-state')).toHaveAttribute('data-tour-run-state', 'passed')`. `TourProvider`'s `onRunResult` gets the same `TourRun` once per finished, failed or quit run.
+
 ## License
 
 MIT

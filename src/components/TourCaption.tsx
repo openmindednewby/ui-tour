@@ -4,9 +4,11 @@ import { placeCaption } from '../dom/placement';
 import type { Position } from '../dom/placement';
 import { substitute } from '../dom/text';
 import { tourOf } from '../engine/stepEffects';
+import { runStateAttribute } from '../engine/tourRun';
 import { StepAction } from '../enums/StepAction';
 import { StepPhase } from '../enums/StepPhase';
 import { TourMode } from '../enums/TourMode';
+import { TourRunState } from '../enums/TourRunState';
 import { useTour } from '../context/TourContext';
 import type { TourContextValue } from '../context/TourContext';
 import { formatLabel } from '../labels';
@@ -23,6 +25,7 @@ function modeName(tour: TourContextValue, mode: TourMode): string {
 }
 
 function hintFor(tour: TourContextValue, mode: TourMode, step: TourStep): string {
+  if (mode === TourMode.Auto && tour.run.state === TourRunState.Failed) return tour.labels.autoStopped;
   if (mode === TourMode.Auto) return tour.paused ? tour.labels.paused : tour.labels.autoPlaying;
   return mode === TourMode.Guide && step.action === StepAction.Click ? tour.labels.guideHint : tour.labels.continueHint;
 }
@@ -54,7 +57,7 @@ export function TourCaption(): ReactElement | null {
   const missing = view.phase === StepPhase.Missing;
   const note = noteFor(tour);
   return (
-    <div ref={ref} role="dialog" aria-live="polite" aria-label={current.title} data-testid="tour-caption" data-tour-id={current.id} data-tour-step={stepIndex + 1} data-tour-steps={current.steps.length} data-tour-skipped={tour.skipped} style={captionStyle(theme, position)}>
+    <div ref={ref} role="dialog" aria-live="polite" aria-label={current.title} data-testid="tour-caption" data-tour-id={current.id} data-tour-step={stepIndex + 1} data-tour-steps={current.steps.length} data-tour-skipped={tour.skipped} data-tour-run-state={runStateAttribute(tour.run)} style={captionStyle(theme, position)}>
       <div style={metaStyle(theme)}>{formatLabel(labels.captionMeta, current.title, stepIndex + 1, current.steps.length, modeName(tour, active.mode))}</div>
       <div data-testid="tour-text">{substitute(step.text, tour.vars)}</div>
       {note !== '' ? <div data-testid="tour-note" style={noteStyle(theme)}>{note}</div> : null}

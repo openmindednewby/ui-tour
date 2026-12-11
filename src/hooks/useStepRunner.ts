@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MutableRefObject } from 'react';
 import { rectOf } from '../dom/pointer';
-import { applyOutcome, cursorMover, IDLE_VIEW, LOADING_VIEW, stepOf, tourOf } from '../engine/stepEffects';
+import { applyOutcome, cursorMover, IDLE_VIEW, LOADING_VIEW, skipsInAuto, stepOf, tourOf } from '../engine/stepEffects';
 import { runStep } from '../engine/runStep';
 import { writePolicyOf } from '../dom/forbidden';
 import { browserFetch } from '../dom/upload';
@@ -67,7 +67,9 @@ export function useStepRunner(options: StepRunnerOptions): StepRunner {
       isCancelled: () => cancelled,
       moveCursor: cursorMover(latest.timing.cursorMs, setCursor, setRipple),
     }).then((outcome) => {
-      if (!cancelled) applyOutcome(outcome, nodeRef, setView, optionsRef.current.onSkip);
+      if (cancelled) return;
+      if (skipsInAuto(outcome, active.mode, step)) optionsRef.current.onSkip();
+      else applyOutcome(outcome, nodeRef, setView, optionsRef.current.onSkip);
     });
     return () => {
       cancelled = true;

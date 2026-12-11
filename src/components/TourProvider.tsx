@@ -5,9 +5,10 @@ import { ALL_TOUR_MODES, DEFAULT_TIMING } from '../constants';
 import { TourContext } from '../context/TourContext';
 import type { TourMode } from '../enums/TourMode';
 import { inertTour } from '../engine/inertTour';
+import { runStateAttribute } from '../engine/tourRun';
 import { useTourEngine } from '../hooks/useTourEngine';
 import type { TourLabels } from '../labels';
-import type { Tour, TourEvent, TourTheme, TourTiming, TourUser, TourVars } from '../types';
+import type { Tour, TourEvent, TourRun, TourTheme, TourTiming, TourUser, TourVars } from '../types';
 import { TourOverlay } from './TourOverlay';
 
 export interface TourProviderProps {
@@ -15,6 +16,7 @@ export interface TourProviderProps {
   navigate: (route: string) => void;
   theme: TourTheme;
   onEvent?: (event: TourEvent) => void;
+  onRunResult?: (run: TourRun) => void;
   user?: TourUser | null;
   labels?: Partial<TourLabels>;
   allowWrites?: boolean;
@@ -39,6 +41,7 @@ function WebTourProvider(props: TourProviderProps): ReactElement {
     navigate: props.navigate,
     getPathname: props.getPathname ?? currentPathname,
     onEvent: props.onEvent,
+    onRunResult: props.onRunResult,
     user: props.user ?? null,
     allowWrites: props.allowWrites === true,
     testTenant: props.testTenant === true,
@@ -52,6 +55,7 @@ function WebTourProvider(props: TourProviderProps): ReactElement {
     <TourContext.Provider value={value}>
       {props.children}
       <TourOverlay />
+      <div hidden data-testid="tour-run-state" data-tour-run-state={runStateAttribute(value.run)} data-tour-run-tour={value.run.tourId} data-tour-run-reason={value.run.reason ?? ''} />
     </TourContext.Provider>
   );
 }

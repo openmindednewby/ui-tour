@@ -60,13 +60,15 @@ describe('TourProvider in show and auto mode', () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
-  it('in auto mode on a Save button, skips past it without clicking', async () => {
+  it('in auto mode on a required Save button, stays on it without clicking', async () => {
     const onSave = jest.fn();
     const harness = renderTour({ onSave });
 
     act(() => harness.tour().start('danger', TourMode.Auto));
 
-    expect(await screen.findByText('After save')).toBeInTheDocument();
+    expect(await screen.findByTestId('tour-note')).toHaveTextContent('never clicks "Save"');
+    await act(() => pause(200));
+    expect(screen.getByTestId('tour-text')).toHaveTextContent('Save it');
     expect(onSave).not.toHaveBeenCalled();
   });
 });

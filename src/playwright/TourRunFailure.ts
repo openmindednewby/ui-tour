@@ -3,6 +3,7 @@ export enum TourRunFailure {
   TargetMissing = 'target missing',
   Stuck = 'stuck',
   ClosedEarly = 'closed early',
+  WriteRefused = 'write refused',
 }
 
 /** Formats one failed tour as `tour <id> step <n>/<m>: <reason>`. */

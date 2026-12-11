@@ -8,7 +8,7 @@ import type { TourContextValue } from '../context/TourContext';
 import { StepAction } from '../enums/StepAction';
 import { TargetRole } from '../enums/TargetRole';
 import type { TourMode } from '../enums/TourMode';
-import type { Tour, TourEvent, TourTheme, TourTiming, TourUser, TourVars } from '../types';
+import type { Tour, TourEvent, TourRun, TourTheme, TourTiming, TourUser, TourVars } from '../types';
 
 export const testTheme: TourTheme = {
   accent: 'darkorange',
@@ -62,6 +62,7 @@ export interface HarnessOptions {
   onSave?: () => void;
   navigate?: (route: string) => void;
   onEvent?: (event: TourEvent) => void;
+  onRunResult?: (run: TourRun) => void;
   user?: TourUser | null;
   withPicker?: boolean;
   withOffer?: boolean;
@@ -113,6 +114,7 @@ export function renderTour(options: HarnessOptions = {}): Harness {
       theme={testTheme}
       timing={fastTiming}
       onEvent={options.onEvent}
+      onRunResult={options.onRunResult}
       user={options.user ?? null}
     >
       <Page onPayees={options.onPayees} onSave={options.onSave} />

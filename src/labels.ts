@@ -20,6 +20,7 @@ export interface TourLabels {
   refused: string;
   paused: string;
   autoPlaying: string;
+  autoStopped: string;
   guideHint: string;
   continueHint: string;
   offerTitle: string;
@@ -50,6 +51,7 @@ export const defaultTourLabels: TourLabels = {
   refused: 'The tour never clicks "{{p1}}". Press Next to continue.',
   paused: 'Paused: Space resumes',
   autoPlaying: 'Auto-play: Space pauses',
+  autoStopped: 'Auto-play stopped: this step did not play',
   guideHint: 'Click the highlighted item, or press Next',
   continueHint: 'Press Next to continue',
   offerTitle: 'Take a 1-minute tour',

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.18.0
+
+- Auto stops on a broken step (D-MC-1123): a non-optional step whose target is missing or whose write is refused no longer advances; the caption stays on it with the note and "Auto-play stopped". Optional steps still skip, refused optional writes included. Guide and Show are unchanged.
+- Run state: `TourProvider` renders a hidden `[data-testid="tour-run-state"]` with `data-tour-run-state` = `idle` | `running` | `passed` | `quit` | `failed:<step>` (1-based), `data-tour-run-tour` and `data-tour-run-reason` (`missing` | `refused`); the caption carries `data-tour-run-state` too. `onRunResult(run: TourRun)` fires once when a run passes, fails or is quit; `useTour().run` holds the current `TourRun`. New exports: `TourRun`, `TourRunState`, `TourFailReason`, `runStateAttribute`.
+- `expectAllToursPlay` / `playAllToursInAuto` read the run state and fail a tour at once with `target missing` or `write refused`.
+- New label `autoStopped`.
+
 ## 1.17.4
 
 - `HelpMenu`: the menu stays invisible and click-through until the trigger is measured, and forgets its spot on close, so it never paints at a provisional spot and then jumps (POPOVER-JUMP-1).

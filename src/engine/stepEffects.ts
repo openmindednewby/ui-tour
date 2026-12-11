@@ -4,6 +4,7 @@ import { rectOf } from '../dom/pointer';
 import { sleep } from '../dom/waitForTarget';
 import { StepOutcomeKind } from '../enums/StepOutcomeKind';
 import { StepPhase } from '../enums/StepPhase';
+import { TourMode } from '../enums/TourMode';
 import type { ActiveTour, Point, StepView, Tour, TourStep } from '../types';
 import type { StepOutcome } from './runStep';
 
@@ -31,6 +32,10 @@ export function cursorMover(
     setRipple(point);
     setTimeout(() => setRipple(null), RIPPLE_MS);
   };
+}
+
+export function skipsInAuto(outcome: StepOutcome, mode: TourMode, step: TourStep): boolean {
+  return mode === TourMode.Auto && step.optional === true && outcome.kind === StepOutcomeKind.Refused;
 }
 
 export function applyOutcome(

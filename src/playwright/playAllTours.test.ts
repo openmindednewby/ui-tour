@@ -8,6 +8,8 @@ interface Frame {
   skip?: boolean;
   skipped?: number;
   vanishOnRead?: boolean;
+  runState?: string;
+  runReason?: string;
 }
 
 function fakePage(ids: string[], frames: Frame[]): TourPage {
@@ -29,6 +31,8 @@ function fakePage(ids: string[], frames: Frame[]): TourPage {
     getAttribute: async (name: string) => {
       if (name === 'data-testid') return `tour-start-${ids[nth]}-auto`;
       if (frame().vanishOnRead === true) throw new Error('Timeout 250ms exceeded');
+      if (name === 'data-tour-run-state') return frame().runState ?? null;
+      if (name === 'data-tour-run-reason') return frame().runReason ?? null;
       if (name === 'data-tour-skipped') return frame().skipped === undefined ? null : String(frame().skipped);
       return String(name === 'data-tour-step' ? frame().step : frame().steps);
     },
@@ -55,6 +59,22 @@ describe('tourFailure', () => {
 });
 
 describe('playAllToursInAuto', () => {
+  it('when the run state marks a refused write, fails the tour at that step without waiting', async () => {
+    const page = fakePage(['danger'], [{ step: 1, steps: 2, runState: 'failed:1', runReason: 'refused' }]);
+
+    const results = await playAllToursInAuto(page, { pollMs: 1 });
+
+    expect(results[0]).toMatchObject({ tourId: 'danger', passed: false, step: 1, reason: TourRunFailure.WriteRefused });
+  });
+
+  it('when the run state marks a missing target, fails the tour as target missing', async () => {
+    const page = fakePage(['missing'], [{ step: 3, steps: 4, runState: 'failed:3', runReason: 'missing' }]);
+
+    const results = await playAllToursInAuto(page, { pollMs: 1 });
+
+    expect(results[0]).toMatchObject({ tourId: 'missing', passed: false, step: 3, reason: TourRunFailure.TargetMissing });
+  });
+
   it('when the caption walks every step and closes, passes the tour', async () => {
     const page = fakePage(['payees'], [{ step: 1, steps: 2 }, { step: 2, steps: 2 }, {}, {}]);
 

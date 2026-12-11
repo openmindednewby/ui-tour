@@ -5,6 +5,7 @@ import { defaultTourLabels } from '../labels';
 import type { TourLabels } from '../labels';
 import type { Tour, TourTheme } from '../types';
 import { IDLE_VIEW } from './stepEffects';
+import { IDLE_RUN } from './tourRun';
 
 const ignore = (): void => undefined;
 
@@ -32,5 +33,6 @@ export function inertTour(tours: readonly Tour[], theme: TourTheme, labels?: Par
     cursor: null,
     ripple: null,
     awaitingAction: false,
+    run: IDLE_RUN,
   };
 }

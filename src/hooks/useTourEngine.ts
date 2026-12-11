@@ -4,17 +4,19 @@ import type { TourContextValue } from '../context/TourContext';
 import { stepOf } from '../engine/stepEffects';
 import { defaultTourLabels } from '../labels';
 import type { TourLabels } from '../labels';
-import type { Tour, TourEvent, TourTheme, TourTiming, TourUser, TourVars } from '../types';
+import type { Tour, TourEvent, TourRun, TourTheme, TourTiming, TourUser, TourVars } from '../types';
 import { useGuideAwait } from './useGuideAwait';
 import { useAutoAdvance, useRectTracking, useTourKeys } from './useStepListeners';
 import { useStepRunner } from './useStepRunner';
 import { useTourControls } from './useTourControls';
+import { useRunWatch, useTourRun } from './useTourRun';
 
 export interface TourEngineOptions {
   tours: readonly Tour[];
   navigate: (route: string) => void;
   getPathname: () => string;
   onEvent?: (event: TourEvent) => void;
+  onRunResult?: (run: TourRun) => void;
   user: TourUser | null;
   allowWrites: boolean;
   testTenant: boolean;
@@ -26,11 +28,13 @@ export interface TourEngineOptions {
 }
 
 export function useTourEngine(options: TourEngineOptions): TourContextValue {
-  const controls = useTourControls(options);
+  const tracker = useTourRun(options.onEvent, options.onRunResult);
+  const controls = useTourControls({ ...options, onEvent: tracker.onEvent });
   const runner = useStepRunner({ ...options, active: controls.active, onSkip: controls.skipOptional });
   const action = stepOf(options.tours, controls.active)?.action ?? null;
   const awaitingAction = useGuideAwait({ active: controls.active, phase: runner.view.phase, action, nodeRef: runner.nodeRef, next: controls.next, delayMs: options.timing.guideAdvanceMs });
   useTourKeys(controls, awaitingAction);
+  useRunWatch(controls.active, runner.view.phase, tracker);
   useAutoAdvance(controls.active, runner.view.phase, controls.paused, options.timing.autoMs, controls.next);
   useRectTracking(runner.view.phase, runner.refreshRect);
   const labels = useMemo(() => ({ ...defaultTourLabels, ...options.labels }), [options.labels]);
@@ -46,5 +50,6 @@ export function useTourEngine(options: TourEngineOptions): TourContextValue {
     cursor: runner.cursor,
     ripple: runner.ripple,
     awaitingAction,
+    run: tracker.run,
   };
 }
