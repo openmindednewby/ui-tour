@@ -136,6 +136,25 @@ describe('FirstRunOffer', () => {
     slot.remove();
   });
 
+  it('with a chip offer slot, when the chip is opened, shows the card just under the chip and focuses Start', () => {
+    const slot = document.createElement('div');
+    slot.setAttribute('data-tour-offer-slot', 'chip');
+    document.body.appendChild(slot);
+    rects = jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function measure(this: Element) {
+      return this.getAttribute('data-offer-mode') === 'chip' ? box(220, 65, 165, 44) : box(0, 0, 360, 160);
+    });
+    renderTour({ withOffer: true, user: { id: 'u10' } });
+
+    fireEvent.click(screen.getByTestId('tour-offer-open'));
+
+    const card = screen.getByTestId('tour-offer');
+    expect(card.style.position).toBe('fixed');
+    expect(card.style.top).toBe('121px');
+    expect(card.style.left).toContain('220px');
+    expect(document.activeElement).toBe(screen.getByTestId('tour-offer-start'));
+    slot.remove();
+  });
+
   it('with a page control under the bottom-right corner, docks the card where its box leaves the control clickable', async () => {
     const control = mountControl(box(900, 700, 100, 44));
 

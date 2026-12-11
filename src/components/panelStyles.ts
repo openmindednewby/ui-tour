@@ -78,9 +78,37 @@ export function offerStyle(theme: TourTheme, bottomInset = 0, dock: OfferDock | 
     right: dock?.spot?.right ?? OFFER_EDGE,
     bottom: dock?.spot?.bottom ?? OFFER_EDGE + bottomInset,
     zIndex: LAYER_Z - 1,
-    width: 'min(360px, calc(100vw - 24px))',
+    width: OFFER_WIDTH,
     visibility: dock?.mode === OfferDockMode.Hidden ? 'hidden' : 'visible',
   };
+}
+
+export interface OfferAnchor {
+  top: number;
+  left: number;
+}
+
+const OFFER_MAX_WIDTH = 360;
+const OFFER_WIDTH = `min(${OFFER_MAX_WIDTH}px, calc(100vw - ${2 * OFFER_EDGE}px))`;
+
+/** The full card fixed just under the chip it opened from, kept inside the viewport. */
+export function anchoredOfferStyle(theme: TourTheme, anchor: OfferAnchor): CSSProperties {
+  return {
+    ...offerCardStyle(theme),
+    position: 'fixed',
+    top: anchor.top,
+    left: anchor.left,
+    zIndex: LAYER_Z - 1,
+    width: OFFER_WIDTH,
+  };
+}
+
+/** Where the card opens from a chip: just under the chip's box; null when the chip is not mounted. */
+export function anchorBelow(chip: HTMLElement | null): OfferAnchor | null {
+  if (chip === null) return null;
+  const rect = chip.getBoundingClientRect();
+  const cardWidth = Math.min(OFFER_MAX_WIDTH, window.innerWidth - 2 * OFFER_EDGE);
+  return { top: rect.bottom + OFFER_EDGE, left: Math.max(OFFER_EDGE, Math.min(rect.left, window.innerWidth - cardWidth - OFFER_EDGE)) };
 }
 
 export function offerChipStyle(spot: DockSpot | null): CSSProperties {
