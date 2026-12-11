@@ -116,7 +116,7 @@ export function offerChipStyle(spot: DockSpot | null): CSSProperties {
 }
 
 export function inlineChipStyle(): CSSProperties {
-  return { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: OFFER_EDGE, marginBottom: OFFER_EDGE };
+  return { display: 'flex', flexWrap: 'wrap', whiteSpace: 'nowrap', alignItems: 'center', gap: 8, minHeight: MIN_HIT };
 }
 
 export function inlineOfferStyle(theme: TourTheme): CSSProperties {
