@@ -13,11 +13,48 @@ const ROLE_SELECTORS: Record<TargetRole, string> = {
   [TargetRole.Text]: '*',
 };
 
+interface Box {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+const CLIPPING_OVERFLOW = new Set(['hidden', 'clip']);
+
+function contains(outer: Box, inner: Box): boolean {
+  return outer.left <= inner.left && outer.top <= inner.top && outer.right >= inner.right && outer.bottom >= inner.bottom;
+}
+
+function clips(node: Element): boolean {
+  const style = window.getComputedStyle(node);
+  const values = `${style.overflow} ${style.overflowX} ${style.overflowY}`.split(' ');
+  return values.some((value) => CLIPPING_OVERFLOW.has(value));
+}
+
+function clippedAway(node: Element, rect: Box): boolean {
+  let box: Box = { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom };
+  for (let parent = node.parentElement; parent !== null; parent = parent.parentElement) {
+    const outer = parent.getBoundingClientRect();
+    if (contains(outer, box) || !clips(parent)) continue;
+    box = {
+      left: Math.max(box.left, outer.left),
+      top: Math.max(box.top, outer.top),
+      right: Math.min(box.right, outer.right),
+      bottom: Math.min(box.bottom, outer.bottom),
+    };
+    if (box.right - box.left < 1 || box.bottom - box.top < 1) return true;
+  }
+  return false;
+}
+
+/** True when the element has a box, is not hidden by style and no clipping ancestor cuts it to nothing. */
 export function isVisible(node: Element): boolean {
   const rect = node.getBoundingClientRect();
   if (rect.width < 1 || rect.height < 1) return false;
   const style = window.getComputedStyle(node);
-  return style.visibility !== 'hidden' && style.display !== 'none' && style.opacity !== '0';
+  if (style.visibility === 'hidden' || style.display === 'none' || style.opacity === '0') return false;
+  return !clippedAway(node, rect);
 }
 
 function usable(node: Element): boolean {
