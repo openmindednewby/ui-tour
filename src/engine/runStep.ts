@@ -4,6 +4,7 @@ import { TourMode } from '../enums/TourMode';
 import { isForbiddenWrite } from '../dom/forbidden';
 import { fileInputOf, uploadFromUrl } from '../dom/upload';
 import { chooseOption, selectOf } from '../dom/select';
+import { chooseMenuOption } from '../dom/menuSelect';
 import { WritePolicy } from '../enums/WritePolicy';
 import type { FileFetcher } from '../dom/upload';
 import { isToggleControl } from '../dom/clickTarget';
@@ -51,10 +52,11 @@ async function upload(context: StepRunContext, node: Element): Promise<StepOutco
 async function select(context: StepRunContext, node: Element): Promise<StepOutcome> {
   if (context.writePolicy === WritePolicy.None) return { kind: StepOutcomeKind.Refused, node, name: accessibleName(node) };
   const control = selectOf(node);
-  if (control === null) return MISSING;
   await context.moveCursor(centreOf(node));
   if (context.isCancelled()) return CANCELLED;
-  return chooseOption(control, substitute(context.step.value ?? '', context.vars)) ? ready(node, true) : MISSING;
+  const wanted = substitute(context.step.value ?? '', context.vars);
+  if (control !== null) return chooseOption(control, wanted) ? ready(node, true) : MISSING;
+  return (await chooseMenuOption(node, wanted, context.timing.waitMs, context.isCancelled)) ? ready(node, true) : MISSING;
 }
 
 async function perform(context: StepRunContext, node: Element): Promise<StepOutcome> {

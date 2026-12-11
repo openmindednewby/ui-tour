@@ -48,24 +48,41 @@ function clippedAway(node: Element, rect: Box): boolean {
   return false;
 }
 
-/** True when the element has a box, is not hidden by style and no clipping ancestor cuts it to nothing. */
-export function isVisible(node: Element): boolean {
+function shown(node: Element): boolean {
   const rect = node.getBoundingClientRect();
   if (rect.width < 1 || rect.height < 1) return false;
   const style = window.getComputedStyle(node);
-  if (style.visibility === 'hidden' || style.display === 'none' || style.opacity === '0') return false;
-  return !clippedAway(node, rect);
+  return style.visibility !== 'hidden' && style.display !== 'none' && style.opacity !== '0';
+}
+
+function outsideViewport(rect: Box): boolean {
+  return rect.top < 0 || rect.left < 0 || rect.bottom > window.innerHeight || rect.right > window.innerWidth;
+}
+
+/** True when the element has a box, is not hidden by style and no clipping ancestor cuts it to nothing. */
+export function isVisible(node: Element): boolean {
+  return shown(node) && !clippedAway(node, node.getBoundingClientRect());
+}
+
+/** True when the element is visible, or clipped off the viewport and visible once scrolled to the centre. */
+export function isReachable(node: Element): boolean {
+  if (!shown(node)) return false;
+  const rect = node.getBoundingClientRect();
+  if (!clippedAway(node, rect)) return true;
+  if (!outsideViewport(rect) || !(node instanceof HTMLElement) || typeof node.scrollIntoView !== 'function') return false;
+  node.scrollIntoView({ block: 'center' });
+  return !clippedAway(node, node.getBoundingClientRect());
 }
 
 function usable(node: Element): boolean {
-  return node.closest(OVERLAY_SELECTOR) === null && isVisible(node);
+  return node.closest(OVERLAY_SELECTOR) === null && isReachable(node);
 }
 
 function findText(root: Element, want: string | RegExp): Element | null {
   let best: Element | null = null;
   for (const node of Array.from(root.querySelectorAll('*'))) {
-    if (SKIP_TAGS.has(node.tagName) || !usable(node)) continue;
-    if (!matchesName(normalise(node.textContent), want, false)) continue;
+    if (SKIP_TAGS.has(node.tagName) || !matchesName(normalise(node.textContent), want, false)) continue;
+    if (!usable(node)) continue;
     if (best === null || best.contains(node)) best = node;
   }
   return best;
@@ -75,7 +92,7 @@ function findByRole(root: Element, target: RoleTarget, want: string | RegExp): E
   const label = target.role === TargetRole.Field ? fieldLabel : accessibleName;
   let skip = target.nth ?? 0;
   for (const node of Array.from(root.querySelectorAll(ROLE_SELECTORS[target.role]))) {
-    if (!usable(node) || !matchesName(label(node), want, target.exact)) continue;
+    if (!matchesName(label(node), want, target.exact) || !usable(node)) continue;
     if (skip === 0) return node;
     skip -= 1;
   }
