@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `AppTours` takes `timing` (`Partial<TourTiming>`) and forwards it to `TourProvider`, so an app can shorten the Auto dwell (`autoMs`, `cursorMs`) for automated runs.
+
 ## 1.18.0
 
 - Auto stops on a broken step (D-MC-1123): a non-optional step whose target is missing or whose write is refused no longer advances; the caption stays on it with the note and "Auto-play stopped". Optional steps still skip, refused optional writes included. Guide and Show are unchanged.
