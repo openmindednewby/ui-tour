@@ -80,4 +80,36 @@ describe('uploadFromUrl', () => {
 
     expect(input.files?.[0]?.name).toBe('upload');
   });
+  it.each([
+    ['photo.jpg', 'application/octet-stream', 'image/jpeg'],
+    ['photo.JPEG', '', 'image/jpeg'],
+    ['scan.png', 'application/octet-stream', 'image/png'],
+    ['proof.pdf', '', 'application/pdf'],
+    ['face.webp', 'application/octet-stream', 'image/webp'],
+  ])('with %s served as "%s", types the file %s from its extension', async (name, servedType, expected) => {
+    const input = document.querySelector('input') as HTMLInputElement;
+    const fetcher = blobFetch('bytes', servedType);
+
+    await uploadFromUrl(input, `https://cdn.example.test/example/${name}`, fetcher);
+
+    expect(input.files?.[0]?.type).toBe(expected);
+  });
+
+  it('with an unknown extension served as octet-stream, keeps application/octet-stream', async () => {
+    const input = document.querySelector('input') as HTMLInputElement;
+    const fetcher = blobFetch('bytes', 'application/octet-stream');
+
+    await uploadFromUrl(input, 'https://cdn.example.test/example/data.bin', fetcher);
+
+    expect(input.files?.[0]?.type).toBe('application/octet-stream');
+  });
+
+  it('with a served image type that differs from the extension, keeps the served type', async () => {
+    const input = document.querySelector('input') as HTMLInputElement;
+    const fetcher = blobFetch('bytes', 'image/png');
+
+    await uploadFromUrl(input, 'https://cdn.example.test/example/photo.jpg', fetcher);
+
+    expect(input.files?.[0]?.type).toBe('image/png');
+  });
 });
