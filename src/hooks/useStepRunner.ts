@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MutableRefObject } from 'react';
 import { rectOf } from '../dom/pointer';
-import { applyOutcome, cursorMover, IDLE_VIEW, LOADING_VIEW, skipsInAuto, stepOf, tourOf } from '../engine/stepEffects';
+import { ACTED_VIEW, applyOutcome, cursorMover, IDLE_VIEW, LOADING_VIEW, skipsInAuto, stepOf, tourOf } from '../engine/stepEffects';
 import { runStep } from '../engine/runStep';
+import { hasActed, markActed } from '../engine/tourSession';
 import { writePolicyOf } from '../dom/forbidden';
 import { browserFetch } from '../dom/upload';
 import { WritePolicy } from '../enums/WritePolicy';
@@ -51,6 +52,10 @@ export function useStepRunner(options: StepRunnerOptions): StepRunner {
       setCursor(null);
       return undefined;
     }
+    if (hasActed(active)) {
+      setView(ACTED_VIEW);
+      return undefined;
+    }
     let cancelled = false;
     setView(LOADING_VIEW);
     const tour = tourOf(latest.tours, active);
@@ -66,6 +71,7 @@ export function useStepRunner(options: StepRunnerOptions): StepRunner {
       getPathname: latest.getPathname,
       isCancelled: () => cancelled,
       moveCursor: cursorMover(latest.timing.cursorMs, setCursor, setRipple),
+      onActed: () => markActed(active),
     }).then((outcome) => {
       if (cancelled) return;
       if (skipsInAuto(outcome, active.mode, step)) optionsRef.current.onSkip();

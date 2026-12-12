@@ -24,6 +24,7 @@ export interface StepRunContext {
   getPathname: () => string;
   isCancelled: () => boolean;
   moveCursor: (point: Point) => Promise<void>;
+  onActed?: () => void;
 }
 
 export type StepOutcome =
@@ -55,6 +56,7 @@ async function select(context: StepRunContext, node: Element): Promise<StepOutco
   await context.moveCursor(centreOf(node));
   if (context.isCancelled()) return CANCELLED;
   const wanted = substitute(context.step.value ?? '', context.vars);
+  context.onActed?.();
   if (control !== null) return chooseOption(control, wanted) ? ready(node, true) : MISSING;
   return (await chooseMenuOption(node, wanted, context.timing.waitMs, context.isCancelled)) ? ready(node, true) : MISSING;
 }
@@ -75,6 +77,7 @@ async function perform(context: StepRunContext, node: Element): Promise<StepOutc
   const point = centreOf(node);
   await context.moveCursor(point);
   if (context.isCancelled()) return CANCELLED;
+  context.onActed?.();
   dispatchClick(node, point);
   return ready(node, true);
 }

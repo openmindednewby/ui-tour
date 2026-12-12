@@ -10,6 +10,7 @@ import type { StepOutcome } from './runStep';
 
 export const IDLE_VIEW: StepView = { phase: StepPhase.Idle, rect: null, refusedName: '' };
 export const LOADING_VIEW: StepView = { phase: StepPhase.Loading, rect: null, refusedName: '' };
+export const ACTED_VIEW: StepView = { phase: StepPhase.Ready, rect: null, refusedName: '' };
 
 export function tourOf(tours: readonly Tour[], active: ActiveTour | null): Tour | null {
   if (active === null) return null;
