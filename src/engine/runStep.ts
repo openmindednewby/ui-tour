@@ -82,10 +82,15 @@ async function perform(context: StepRunContext, node: Element): Promise<StepOutc
   return ready(node, true);
 }
 
+/** True when the current location is the step route; a route without a query ignores the location's query. */
+export function isOnRoute(current: string, route: string): boolean {
+  return route.includes('?') ? current === route : current.split('?')[0] === route;
+}
+
 export async function runStep(context: StepRunContext): Promise<StepOutcome> {
   const { step } = context;
   const route = step.route === undefined ? undefined : substitute(step.route, context.vars);
-  if (route !== undefined && context.getPathname() !== route) context.navigate(route);
+  if (route !== undefined && !isOnRoute(context.getPathname(), route)) context.navigate(route);
   const node = await waitForTarget(step.target, context.vars, step.wait ?? context.timing.waitMs, context.isCancelled);
   if (context.isCancelled()) return CANCELLED;
   if (node === null) return { kind: step.optional === true ? StepOutcomeKind.Skip : StepOutcomeKind.Missing };

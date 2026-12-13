@@ -31,7 +31,7 @@ export interface TourProviderProps {
 const NO_VARS: TourVars = {};
 
 function currentPathname(): string {
-  return typeof window === 'undefined' ? '' : window.location.pathname;
+  return typeof window === 'undefined' ? '' : `${window.location.pathname}${window.location.search}`;
 }
 
 function WebTourProvider(props: TourProviderProps): ReactElement {
