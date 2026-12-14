@@ -11,6 +11,7 @@ import { isToggleControl } from '../dom/clickTarget';
 import { centreOf, dispatchClick, typeValue } from '../dom/pointer';
 import { accessibleName, substitute } from '../dom/text';
 import { waitForTarget } from '../dom/waitForTarget';
+import { bringIntoView } from '../dom/scrollPane';
 import type { Point, TourStep, TourTiming, TourVars } from '../types';
 
 export interface StepRunContext {
@@ -94,6 +95,6 @@ export async function runStep(context: StepRunContext): Promise<StepOutcome> {
   const node = await waitForTarget(step.target, context.vars, step.wait ?? context.timing.waitMs, context.isCancelled);
   if (context.isCancelled()) return CANCELLED;
   if (node === null) return { kind: step.optional === true ? StepOutcomeKind.Skip : StepOutcomeKind.Missing };
-  if (node instanceof HTMLElement && typeof node.scrollIntoView === 'function') node.scrollIntoView({ block: 'center' });
+  bringIntoView(node);
   return perform(context, node);
 }
