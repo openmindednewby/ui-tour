@@ -45,14 +45,13 @@ describe('isReachable in a scroll pane', () => {
   it('with a target left under the sticky header after scrolling, scrolls the pane back by the covered height', () => {
     const { pane, field } = mountPane();
     const scrollTop = trackScrollTop(pane, 500);
+    let scrolled = false;
     field.scrollIntoView = jest.fn(() => {
-      scrollTop.value();
+      scrolled = true;
     });
-    let calls = 0;
     jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function measure(this: Element) {
       if (this.id !== 'field') return asRect(this.id === 'header' ? HEADER : PANE);
-      calls += 1;
-      const top = calls === 1 ? ABOVE_PANE.top : 80 + (500 - scrollTop.value());
+      const top = !scrolled ? ABOVE_PANE.top : 80 + (500 - scrollTop.value());
       return asRect({ ...ABOVE_PANE, y: top, top, bottom: top + 20 });
     });
 

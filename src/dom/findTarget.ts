@@ -1,5 +1,6 @@
 import { TargetRole } from '../enums/TargetRole';
 import type { RoleTarget, StepTarget, TourVars } from '../types';
+import { bringIntoView, inScrollPane } from './scrollPane';
 import { accessibleName, escapeQuotes, fieldLabel, matchesName, normalise, substitute } from './text';
 
 const OVERLAY_SELECTOR = '[data-tour-overlay]';
@@ -64,13 +65,13 @@ export function isVisible(node: Element): boolean {
   return shown(node) && !clippedAway(node, node.getBoundingClientRect());
 }
 
-/** True when the element is visible, or clipped off the viewport and visible once scrolled to the centre. */
+/** True when the element is visible, or clipped off the viewport or its scroll pane and visible once scrolled into view. */
 export function isReachable(node: Element): boolean {
   if (!shown(node)) return false;
   const rect = node.getBoundingClientRect();
   if (!clippedAway(node, rect)) return true;
-  if (!outsideViewport(rect) || !(node instanceof HTMLElement) || typeof node.scrollIntoView !== 'function') return false;
-  node.scrollIntoView({ block: 'center' });
+  if (!outsideViewport(rect) && !inScrollPane(node)) return false;
+  bringIntoView(node);
   return !clippedAway(node, node.getBoundingClientRect());
 }
 
