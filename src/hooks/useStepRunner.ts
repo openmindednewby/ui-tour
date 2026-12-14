@@ -7,7 +7,8 @@ import { hasActed, markActed } from '../engine/tourSession';
 import { writePolicyOf } from '../dom/forbidden';
 import { browserFetch } from '../dom/upload';
 import { WritePolicy } from '../enums/WritePolicy';
-import type { ActiveTour, Point, StepView, Tour, TourTiming, TourVars } from '../types';
+import { STALL_SLACK_MS } from '../constants';
+import type { ActiveTour, Point, StepView, Tour, TourStep, TourTiming, TourVars } from '../types';
 
 export interface StepRunnerOptions {
   tours: readonly Tour[];
@@ -29,10 +30,15 @@ export interface StepRunner {
   refreshRect: () => void;
 }
 
+function stallMsOf(step: TourStep, timing: TourTiming): number {
+  return 2 * (step.wait ?? timing.waitMs) + timing.cursorMs + timing.typeMs * (step.value?.length ?? 0) + STALL_SLACK_MS;
+}
+
 export function useStepRunner(options: StepRunnerOptions): StepRunner {
   const [view, setView] = useState<StepView>(IDLE_VIEW);
   const [cursor, setCursor] = useState<Point | null>(null);
   const [ripple, setRipple] = useState<Point | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const nodeRef = useRef<Element | null>(null);
   const optionsRef = useRef(options);
   optionsRef.current = options;
@@ -57,6 +63,10 @@ export function useStepRunner(options: StepRunnerOptions): StepRunner {
       return undefined;
     }
     let cancelled = false;
+    let settled = false;
+    const stall = setTimeout(() => {
+      if (!settled) setAttempt((count) => count + 1);
+    }, stallMsOf(step, latest.timing));
     setView(LOADING_VIEW);
     const tour = tourOf(latest.tours, active);
     const writePolicy = tour === null ? WritePolicy.None : writePolicyOf(tour, latest.allowWrites, latest.testTenant);
@@ -73,14 +83,17 @@ export function useStepRunner(options: StepRunnerOptions): StepRunner {
       moveCursor: cursorMover(latest.timing.cursorMs, setCursor, setRipple),
       onActed: () => markActed(active),
     }).then((outcome) => {
+      settled = true;
+      clearTimeout(stall);
       if (cancelled) return;
       if (skipsInAuto(outcome, active.mode, step)) optionsRef.current.onSkip();
       else applyOutcome(outcome, nodeRef, setView, optionsRef.current.onSkip);
     });
     return () => {
       cancelled = true;
+      clearTimeout(stall);
     };
-  }, [active]);
+  }, [active, attempt]);
 
   return { view, cursor, ripple, nodeRef, refreshRect };
 }
