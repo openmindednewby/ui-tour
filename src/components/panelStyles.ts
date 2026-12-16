@@ -112,7 +112,7 @@ export function anchorBelow(chip: HTMLElement | null): OfferAnchor | null {
 }
 
 export function offerChipStyle(spot: DockSpot | null): CSSProperties {
-  return { position: 'fixed', right: spot?.right ?? OFFER_EDGE, bottom: spot?.bottom ?? OFFER_EDGE, zIndex: LAYER_Z - 1, display: 'flex', gap: 8 };
+  return { position: 'fixed', right: spot?.right ?? OFFER_EDGE, bottom: spot?.bottom ?? OFFER_EDGE, zIndex: LAYER_Z - 1, display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8, maxWidth: `calc(100vw - ${2 * OFFER_EDGE}px)` };
 }
 
 export function inlineChipStyle(): CSSProperties {

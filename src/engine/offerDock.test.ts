@@ -56,6 +56,22 @@ describe('pickOfferDock', () => {
     expect(dock).toEqual({ mode: OfferDockMode.Chip, spot: { right: 12, bottom: 12 } });
   });
 
+  it('with a page narrower than 768 px and nothing on it, docks the chip so the card never covers the content', () => {
+    const narrow = { ...SPACE, viewport: { width: 360, height: 640 } };
+
+    const dock = pickOfferDock({ width: 336, height: 160 }, CHIP, narrow, []);
+
+    expect(dock).toEqual({ mode: OfferDockMode.Chip, spot: { right: 12, bottom: 12 } });
+  });
+
+  it('with a page exactly 768 px wide, docks the full card', () => {
+    const tablet = { ...SPACE, viewport: { width: 768, height: 1024 } };
+
+    const dock = pickOfferDock(CARD, CHIP, tablet, []);
+
+    expect(dock.mode).toBe(OfferDockMode.Card);
+  });
+
   it('with no room even for the chip, hides the offer', () => {
     const blockers = [{ left: 0, top: 0, right: 1280, bottom: 720 }];
 

@@ -5,7 +5,12 @@ import { renderTour } from './harness';
 
 let rects: jest.SpyInstance | undefined;
 
-afterEach(() => rects?.mockRestore());
+const WIDE_WIDTH = window.innerWidth;
+
+afterEach(() => {
+  rects?.mockRestore();
+  window.innerWidth = WIDE_WIDTH;
+});
 
 function mountControl(rect: DOMRect): HTMLButtonElement {
   const control = document.createElement('button');
@@ -162,6 +167,33 @@ describe('FirstRunOffer', () => {
 
     await waitFor(() => expect(Number.parseFloat(screen.getByTestId('tour-offer').style.right)).toBeGreaterThanOrEqual(1024 - 900));
     control.remove();
+  });
+
+  it('on a 360 px wide page, shows the compact chip above the bottom inset instead of the full card', () => {
+    window.innerWidth = 360;
+
+    renderTour({ withOffer: true, offerBottomInset: 56, user: { id: 'u11' } });
+
+    const offer = screen.getByTestId('tour-offer');
+    expect({ mode: offer.getAttribute('data-offer-mode'), bottom: offer.style.bottom }).toEqual({ mode: 'chip', bottom: '68px' });
+  });
+
+  it('on a 360 px wide page, when the chip is opened, shows the full card and focuses Start', () => {
+    window.innerWidth = 360;
+    renderTour({ withOffer: true, user: { id: 'u12' } });
+
+    fireEvent.click(screen.getByTestId('tour-offer-open'));
+
+    expect(screen.getByTestId('tour-offer').getAttribute('data-offer-mode')).toBe('card');
+    expect(document.activeElement).toBe(screen.getByTestId('tour-offer-start'));
+  });
+
+  it('on a 1280 px wide page, keeps the full card', () => {
+    window.innerWidth = 1280;
+
+    renderTour({ withOffer: true, user: { id: 'u13' } });
+
+    expect(screen.getByTestId('tour-offer').getAttribute('data-offer-mode')).toBe('card');
   });
 
   it('with controls everywhere the full card could go, shows the compact chip with open and dismiss', async () => {

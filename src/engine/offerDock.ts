@@ -1,3 +1,4 @@
+import { OFFER_CARD_MIN_VIEWPORT, OFFER_EDGE } from '../constants';
 import { OfferDockMode } from '../enums/OfferDockMode';
 
 export interface DockBox {
@@ -58,9 +59,19 @@ export function findOfferSpot(size: DockSize, space: DockSpace, blockers: readon
   return free === undefined ? null : { right: space.viewport.width - free.right, bottom: space.viewport.height - free.bottom };
 }
 
-/** The full card where it fits clear of every blocker, else the compact chip, else hidden. */
+function fitsCard(viewportWidth: number): boolean {
+  return viewportWidth >= OFFER_CARD_MIN_VIEWPORT;
+}
+
+/** The offer before the page is measured: the full card, or the chip in the corner on a narrow page. */
+export function initialOfferDock(viewportWidth: number, bottomInset: number): OfferDock {
+  if (fitsCard(viewportWidth)) return { mode: OfferDockMode.Card, spot: null };
+  return { mode: OfferDockMode.Chip, spot: { right: OFFER_EDGE, bottom: OFFER_EDGE + bottomInset } };
+}
+
+/** The full card where the page is wide enough and it fits clear of every blocker, else the compact chip, else hidden. */
 export function pickOfferDock(card: DockSize, chip: DockSize, space: DockSpace, blockers: readonly DockBox[]): OfferDock {
-  const cardSpot = findOfferSpot(card, space, blockers);
+  const cardSpot = fitsCard(space.viewport.width) ? findOfferSpot(card, space, blockers) : null;
   if (cardSpot !== null) return { mode: OfferDockMode.Card, spot: cardSpot };
   const chipSpot = findOfferSpot(chip, space, blockers);
   return chipSpot === null ? { mode: OfferDockMode.Hidden, spot: null } : { mode: OfferDockMode.Chip, spot: chipSpot };
