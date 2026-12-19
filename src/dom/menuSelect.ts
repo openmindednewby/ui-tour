@@ -18,10 +18,10 @@ function menuOptionOf(testID: string, wanted: string): Element | null {
 }
 
 async function waitForOption(testID: string, wanted: string, waitMs: number, isCancelled: () => boolean): Promise<Element | null> {
-  const deadline = Date.now() + waitMs;
+  const deadline = performance.now() + waitMs;
   for (;;) {
     const option = menuOptionOf(testID, wanted);
-    const remaining = deadline - Date.now();
+    const remaining = deadline - performance.now();
     if (option !== null || isCancelled() || remaining <= 0) return option;
     await sleep(Math.min(POLL_MS, remaining));
   }

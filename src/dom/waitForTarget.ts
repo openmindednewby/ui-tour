@@ -13,10 +13,10 @@ export async function waitForTarget(
   timeoutMs: number,
   isCancelled: () => boolean,
 ): Promise<Element | null> {
-  const deadline = Date.now() + timeoutMs;
+  const deadline = performance.now() + timeoutMs;
   for (;;) {
     const node = findTarget(target, vars);
-    const remaining = deadline - Date.now();
+    const remaining = deadline - performance.now();
     if (node !== null || isCancelled() || remaining <= 0) return node;
     await sleep(Math.min(POLL_MS, remaining));
   }

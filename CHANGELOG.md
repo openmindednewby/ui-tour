@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Waits for a step target and for a menu option use a monotonic clock, so a wall-clock jump no longer ends the wait early.
 - `readSafe: true` on a `Select` step (opt-in): the author states that the control changes no data (a filter, a sort), so Show and Auto may run that step in a tour that writes nothing. Without the flag such a select is still refused. The flag has no effect on clicks, and a select whose control name or option value starts with a write verb (Save, Delete, ...) is refused even with it. `allowSave` is unchanged.
 - Target lookup: a target whose own box collapses below 1 px counts as shown when its content still has a box, and a target clipped by an `overflow: hidden` ancestor that can scroll is scrolled into view before it is judged. A node hidden by style, a collapsed node with collapsed content and a clip that cannot scroll are still rejected.
 - Click steps: when the target re-renders while the cursor moves to it (a list replaced after an upload), the click goes to the live node found again by the step target, not the detached one; none found within the wait reports missing.
