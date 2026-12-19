@@ -33,9 +33,9 @@ function clips(node: Element): boolean {
   return values.some((value) => CLIPPING_OVERFLOW.has(value));
 }
 
-function clippedAway(node: Element, rect: Box): boolean {
+function clippedAway(node: Element, rect: Box, root: Element | null = null): boolean {
   let box: Box = { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom };
-  for (let parent = node.parentElement; parent !== null; parent = parent.parentElement) {
+  for (let parent = node.parentElement; parent !== null && parent !== root; parent = parent.parentElement) {
     const outer = parent.getBoundingClientRect();
     if (contains(outer, box) || !clips(parent)) continue;
     box = {
@@ -49,30 +49,90 @@ function clippedAway(node: Element, rect: Box): boolean {
   return false;
 }
 
-function shown(node: Element): boolean {
-  const rect = node.getBoundingClientRect();
-  if (rect.width < 1 || rect.height < 1) return false;
+function toBox(rect: Box): Box {
+  return { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom };
+}
+
+function sized(rect: Box): boolean {
+  return rect.right - rect.left >= 1 && rect.bottom - rect.top >= 1;
+}
+
+function union(a: Box | null, b: Box): Box {
+  if (a === null) return toBox(b);
+  return { left: Math.min(a.left, b.left), top: Math.min(a.top, b.top), right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom) };
+}
+
+function ownTextBox(node: Element): Box | null {
+  let box: Box | null = null;
+  for (const child of Array.from(node.childNodes)) {
+    if (child.nodeType !== Node.TEXT_NODE) continue;
+    const range = document.createRange();
+    range.selectNodeContents(child);
+    if (typeof range.getBoundingClientRect !== 'function') continue;
+    const rect = range.getBoundingClientRect();
+    if (sized(rect)) box = union(box, rect);
+  }
+  return box;
+}
+
+function hiddenByStyle(node: Element): boolean {
   const style = window.getComputedStyle(node);
-  return style.visibility !== 'hidden' && style.display !== 'none' && style.opacity !== '0';
+  return style.visibility === 'hidden' || style.display === 'none' || style.opacity === '0';
+}
+
+function hiddenWithin(node: Element, root: Element): boolean {
+  for (let current: Element | null = node; current !== null && current !== root; current = current.parentElement) {
+    if (hiddenByStyle(current)) return true;
+  }
+  return false;
+}
+
+function contentBox(node: Element): Box | null {
+  let box = ownTextBox(node);
+  for (const child of Array.from(node.querySelectorAll('*'))) {
+    const rect = child.getBoundingClientRect();
+    if (sized(rect) && !hiddenWithin(child, node) && !clippedAway(child, rect, node)) box = union(box, rect);
+  }
+  return box;
+}
+
+function boxOf(node: Element): Box | null {
+  const rect = toBox(node.getBoundingClientRect());
+  if (sized(rect)) return rect;
+  return clips(node) ? null : contentBox(node);
+}
+
+function shownBox(node: Element): Box | null {
+  return hiddenByStyle(node) ? null : boxOf(node);
 }
 
 function outsideViewport(rect: Box): boolean {
   return rect.top < 0 || rect.left < 0 || rect.bottom > window.innerHeight || rect.right > window.innerWidth;
 }
 
-/** True when the element has a box, is not hidden by style and no clipping ancestor cuts it to nothing. */
-export function isVisible(node: Element): boolean {
-  return shown(node) && !clippedAway(node, node.getBoundingClientRect());
+function scrollableClip(node: Element): boolean {
+  for (let parent = node.parentElement; parent !== null; parent = parent.parentElement) {
+    if (!clips(parent) || parent.clientWidth < 1 || parent.clientHeight < 1) continue;
+    if (parent.scrollHeight > parent.clientHeight || parent.scrollWidth > parent.clientWidth) return true;
+  }
+  return false;
 }
 
-/** True when the element is visible, or clipped off the viewport or its scroll pane and visible once scrolled into view. */
+/** True when the element or its overflowing content has a box, is not hidden by style and no clipping ancestor cuts it to nothing. */
+export function isVisible(node: Element): boolean {
+  const box = shownBox(node);
+  return box !== null && !clippedAway(node, box);
+}
+
+/** True when the element is visible, or clipped off the viewport, its scroll pane or a scrollable clip and visible once scrolled into view. */
 export function isReachable(node: Element): boolean {
-  if (!shown(node)) return false;
-  const rect = node.getBoundingClientRect();
-  if (!clippedAway(node, rect)) return true;
-  if (!outsideViewport(rect) && !inScrollPane(node)) return false;
+  const box = shownBox(node);
+  if (box === null) return false;
+  if (!clippedAway(node, box)) return true;
+  if (!outsideViewport(box) && !inScrollPane(node) && !scrollableClip(node)) return false;
   bringIntoView(node);
-  return !clippedAway(node, node.getBoundingClientRect());
+  const moved = shownBox(node);
+  return moved !== null && !clippedAway(node, moved);
 }
 
 function usable(node: Element): boolean {

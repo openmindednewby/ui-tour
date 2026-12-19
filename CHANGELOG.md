@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Target lookup: a target whose own box collapses below 1 px counts as shown when its content still has a box, and a target clipped by an `overflow: hidden` ancestor that can scroll is scrolled into view before it is judged. A node hidden by style, a collapsed node with collapsed content and a clip that cannot scroll are still rejected.
 - Click steps: when the target re-renders while the cursor moves to it (a list replaced after an upload), the click goes to the live node found again by the step target, not the detached one; none found within the wait reports missing.
 - `FirstRunOffer` / `AppTours`: on a page narrower than 768 px the fixed offer is the compact chip (open or dismiss) instead of the full card, so it no longer covers the screen's content; pressing the chip opens the full card. From 768 px up and in a `data-tour-offer-slot` host nothing changes. An automated run that presses `tour-offer-start` at a narrow width presses `tour-offer-open` first. Story `FirstRunOfferNarrow.showcase.tsx`.
 - `AppTours` takes `timing` (`Partial<TourTiming>`) and forwards it to `TourProvider`, so an app can shorten the Auto dwell (`autoMs`, `cursorMs`) for automated runs.

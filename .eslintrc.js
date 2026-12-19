@@ -31,5 +31,12 @@ module.exports = {
     'no-console': 'error',
     'eqeqeq': ['error', 'always'],
   },
-  ignorePatterns: ['dist/', 'node_modules/', '*.js', '**/*.test.ts', '**/*.test.tsx'],
+  overrides: [
+    {
+      files: ['src/engine/runStepRerender.test.ts'],
+      parserOptions: { project: './tsconfig.test.json' },
+      env: { jest: true },
+    },
+  ],
+  ignorePatterns: ['dist/', 'node_modules/', '*.js', '**/*.test.ts', '**/*.test.tsx', '!src/engine/runStepRerender.test.ts'],
 };
