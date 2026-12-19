@@ -42,6 +42,11 @@ function ready(node: Element, clicked: boolean): StepOutcome {
   return { kind: StepOutcomeKind.Ready, node, clicked };
 }
 
+async function liveTarget(context: StepRunContext, node: Element): Promise<Element | null> {
+  if (node.isConnected) return node;
+  return waitForTarget(context.step.target, context.vars, context.step.wait ?? context.timing.waitMs, context.isCancelled);
+}
+
 async function upload(context: StepRunContext, node: Element): Promise<StepOutcome> {
   const input = fileInputOf(node);
   if (input === null) return MISSING;
@@ -77,10 +82,12 @@ async function perform(context: StepRunContext, node: Element): Promise<StepOutc
   if (!isToggleControl(node) && isForbiddenWrite(name, context.writePolicy, step.cleanup === true)) return { kind: StepOutcomeKind.Refused, node, name };
   const point = centreOf(node);
   await context.moveCursor(point);
+  const live = await liveTarget(context, node);
   if (context.isCancelled()) return CANCELLED;
+  if (live === null) return MISSING;
   context.onActed?.();
-  dispatchClick(node, point);
-  return ready(node, true);
+  dispatchClick(live, live === node ? point : centreOf(live));
+  return ready(live, true);
 }
 
 /** True when the current location is the step route; a route without a query ignores the location's query. */
