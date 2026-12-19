@@ -56,12 +56,18 @@ async function upload(context: StepRunContext, node: Element): Promise<StepOutco
   return done ? ready(node, false) : MISSING;
 }
 
+function maySelect({ step, writePolicy }: StepRunContext, name: string, wanted: string): boolean {
+  if (writePolicy !== WritePolicy.None) return true;
+  return step.readSafe === true && !isForbiddenWrite(name, writePolicy) && !isForbiddenWrite(wanted, writePolicy);
+}
+
 async function select(context: StepRunContext, node: Element): Promise<StepOutcome> {
-  if (context.writePolicy === WritePolicy.None) return { kind: StepOutcomeKind.Refused, node, name: accessibleName(node) };
+  const name = accessibleName(node);
+  const wanted = substitute(context.step.value ?? '', context.vars);
+  if (!maySelect(context, name, wanted)) return { kind: StepOutcomeKind.Refused, node, name };
   const control = selectOf(node);
   await context.moveCursor(centreOf(node));
   if (context.isCancelled()) return CANCELLED;
-  const wanted = substitute(context.step.value ?? '', context.vars);
   context.onActed?.();
   if (control !== null) return chooseOption(control, wanted) ? ready(node, true) : MISSING;
   return (await chooseMenuOption(node, wanted, context.timing.waitMs, context.isCancelled)) ? ready(node, true) : MISSING;

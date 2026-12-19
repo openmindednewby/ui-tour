@@ -26,6 +26,8 @@ export interface TourStep {
   wait?: number;
   creates?: boolean;
   cleanup?: boolean;
+  /** Opt-in: this select changes no data (a filter, a sort), so it may run in a tour that writes nothing. */
+  readSafe?: boolean;
 }
 
 export interface Tour {

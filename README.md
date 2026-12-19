@@ -118,6 +118,7 @@ import { TOURS } from '../tours';
 | `route?` | Navigates there first; `{name}` placeholders come from `vars` (`/t/{tenantSlug}/register`) |
 | `optional?` | Skipped when the target is absent |
 | `wait?` | Extra wait in ms before the step |
+| `readSafe?` | Only on a `Select` step: states that the control changes no data (a filter, a sort), so Show and Auto may run it in a tour that writes nothing. Without it such a select is refused; a control name or option value that starts with a write verb stays refused |
 
 ### Forbidden actions
 
