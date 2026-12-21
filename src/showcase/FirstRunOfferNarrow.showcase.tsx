@@ -8,7 +8,7 @@ import type { Tour, TourTheme } from '../types';
 const ROWS = ['one', 'two', 'three', 'four', 'five', 'six'] as const;
 const TOURS: Tour[] = [{ id: 'queue', title: 'showcase.offerNarrow.tour', category: 'showcase.offerNarrow.category', steps: [{ target: 'showcase-offer-row-one', text: 'showcase.offerNarrow.step', action: StepAction.None }] }];
 
-/** Showcase story: the first-run offer over a list; a chip below 768 px, the full card from 768 px up. */
+/** Showcase story: the first-run offer over a list; a chip below 768 px, the full card from 768 px up. Its main button takes `accentHover` and `accentPressed` when the theme has them. */
 export const FirstRunOfferNarrowShowcase = ({ theme }: { theme: TourTheme }): ReactElement => (
   <TourProvider navigate={() => undefined} theme={theme} tours={TOURS} user={{ id: 'showcase-offer-narrow' }}>
     <ul data-testid="showcase-offer-narrow" style={{ listStyle: 'none', margin: 0, padding: 12 }}>

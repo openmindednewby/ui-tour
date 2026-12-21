@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.19.0
+
+- The main tour button takes a hover and a pressed fill: `TourTheme.accentHover` / `accentPressed`, which `AppTours` reads from the app theme's `buttonStates.primary`. A theme without them keeps the accent, as before. Story `FirstRunOfferNarrow.showcase.tsx`.
+
 ## Unreleased
 
 - Waits for a step target and for a menu option use a monotonic clock, so a wall-clock jump no longer ends the wait early.

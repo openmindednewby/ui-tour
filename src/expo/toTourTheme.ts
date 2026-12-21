@@ -17,6 +17,8 @@ export interface AppThemeColors {
 export interface AppThemeSource {
   colors: AppThemeColors;
   palette: { primary: { '300'?: string; '400'?: string; '500'?: string; '600'?: string; '700'?: string; base?: string } };
+  /** The app's own state colours for primary buttons; the main tour button takes the hover and pressed fills. */
+  buttonStates?: { primary?: { hover?: { fill?: string }; pressed?: { fill?: string } } };
   mode?: string;
   typography?: { fontFamily?: string };
 }
@@ -47,10 +49,13 @@ export function toTourTheme(theme: AppThemeSource, dark?: boolean): TourTheme {
   const accent = isDark ? darkAccent : lightAccent;
   const shade = darkerOf(colors.text, colors.background, isDark ? colors.background : colors.text);
   const surface = colors.surfaceElevated ?? colors.surface;
+  const states = theme.buttonStates?.primary;
   return {
     accent,
     onAccent: pickOnAccent(accent, colors.background, colors.surface, isDark ? colors.background : colors.surface),
     accentText: pickAccentText(palette.primary, surface, colors.text, isDark, accent),
+    accentHover: states?.hover?.fill,
+    accentPressed: states?.pressed?.fill,
     surface,
     onSurface: colors.text,
     muted: colors.textSecondary,

@@ -59,14 +59,27 @@ export function rowStyle(theme: TourTheme): CSSProperties {
   return { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 10, color: theme.muted, fontSize: 13 };
 }
 
-export function buttonStyle(theme: TourTheme, primary: boolean): CSSProperties {
+export interface ButtonPointer {
+  hovered: boolean;
+  pressed: boolean;
+}
+
+const AT_REST: ButtonPointer = { hovered: false, pressed: false };
+
+function mainFill({ accent, accentHover = accent, accentPressed = accentHover }: TourTheme, { hovered, pressed }: ButtonPointer): string {
+  if (pressed) return accentPressed;
+  return hovered ? accentHover : accent;
+}
+
+export function buttonStyle(theme: TourTheme, primary: boolean, pointer: ButtonPointer = AT_REST): CSSProperties {
+  const fill = primary ? mainFill(theme, pointer) : theme.accent;
   return {
     minHeight: MIN_HIT,
     minWidth: MIN_HIT,
     padding: '8px 14px',
     borderRadius: theme.radius,
-    border: `1px solid ${theme.accent}`,
-    background: primary ? theme.accent : 'transparent',
+    border: `1px solid ${fill}`,
+    background: primary ? fill : 'transparent',
     color: primary ? theme.onAccent : theme.onSurface,
     fontFamily: fontStack(theme.fontFamily),
     fontSize: 14,

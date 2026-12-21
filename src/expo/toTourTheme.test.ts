@@ -41,6 +41,22 @@ describe('toTourTheme', () => {
     expect([tour.accent, tour.surface, tour.divider, tour.fontFamily]).toEqual(['teal', 'white', 'silver', 'sans-serif']);
   });
 
+  it('with primary button states in the theme, takes their hover and pressed fills', () => {
+    const theme: AppThemeSource = { ...base, buttonStates: { primary: { hover: { fill: 'teal' }, pressed: { fill: 'indigo' } } } };
+
+    const tour = toTourTheme(theme);
+
+    expect([tour.accent, tour.accentHover, tour.accentPressed]).toEqual(['navy', 'teal', 'indigo']);
+  });
+
+  it('without primary button states, sets no hover or pressed fill', () => {
+    const theme = { ...base };
+
+    const tour = toTourTheme(theme);
+
+    expect([tour.accentHover, tour.accentPressed]).toEqual([undefined, undefined]);
+  });
+
   it('with a named font, appends the sans-serif fallback', () => {
     const theme = { ...base };
 

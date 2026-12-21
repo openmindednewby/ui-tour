@@ -66,6 +66,10 @@ export interface TourTheme {
   accent: string;
   onAccent: string;
   accentText?: string;
+  /** Fill of the main tour button under the pointer; omitted keeps `accent`. */
+  accentHover?: string;
+  /** Fill of the main tour button while pressed; omitted keeps the hover fill. */
+  accentPressed?: string;
   surface: string;
   onSurface: string;
   muted: string;

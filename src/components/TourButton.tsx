@@ -1,4 +1,5 @@
 import type { ReactElement, Ref } from 'react';
+import { useButtonPointer } from '../hooks/useButtonPointer';
 import type { TourTheme } from '../types';
 import { DISABLED_OPACITY } from '../constants';
 import { buttonStyle } from './styles';
@@ -14,6 +15,7 @@ export interface TourButtonProps {
 }
 
 export function TourButton({ label, onPress, theme, testID, primary = false, disabled = false, buttonRef }: TourButtonProps): ReactElement {
+  const { pointer, pointerProps } = useButtonPointer();
   return (
     <button
       type="button"
@@ -22,7 +24,8 @@ export function TourButton({ label, onPress, theme, testID, primary = false, dis
       aria-label={label}
       disabled={disabled}
       aria-disabled={disabled}
-      style={disabled ? { ...buttonStyle(theme, primary), opacity: DISABLED_OPACITY, cursor: 'not-allowed' } : buttonStyle(theme, primary)}
+      style={disabled ? { ...buttonStyle(theme, primary), opacity: DISABLED_OPACITY, cursor: 'not-allowed' } : buttonStyle(theme, primary, pointer)}
+      {...pointerProps}
       onClick={(event) => {
         event.preventDefault();
         event.stopPropagation();
