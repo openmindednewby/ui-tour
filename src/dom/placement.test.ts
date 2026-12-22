@@ -27,4 +27,29 @@ describe('placeCaption', () => {
 
     expect(position).toEqual({ left: 45, top: 700 });
   });
+
+  it('with a tall caption and no room above or below the target, keeps the whole caption inside the viewport', () => {
+    const rect = { left: 40, top: 200, width: 100, height: 40 };
+
+    const position = placeCaption(rect, { width: 300, height: 600 }, { width: 360, height: 640 });
+
+    expect(position.top).toBeGreaterThanOrEqual(12);
+    expect(position.top + 600).toBeLessThanOrEqual(640);
+  });
+
+  it('with no target and a caption taller than the viewport, pins the caption top on screen', () => {
+    const rect = null;
+
+    const position = placeCaption(rect, { width: 300, height: 700 }, { width: 360, height: 640 });
+
+    expect(position).toEqual({ left: 30, top: 12 });
+  });
+
+  it('with a caption wider than the viewport, pins the caption left on screen', () => {
+    const rect = { left: 40, top: 100, width: 100, height: 40 };
+
+    const position = placeCaption(rect, { width: 400, height: 120 }, { width: 360, height: 640 });
+
+    expect(position.left).toBe(12);
+  });
 });
