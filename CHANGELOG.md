@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.21.0
+
+- The caption keeps its place when the text reflows (caption position hook and placement fix).
+
 ## 1.20.0
 
 - Show me: Next stays disabled while a click, upload or pick step is still finding its target and moving the cursor, so a Next press can no longer cancel the click and leave the next screen unopened. `awaitingAction` is now also true in that window.
