@@ -14,7 +14,7 @@ export interface GuideAwaitOptions {
   delayMs: number;
 }
 
-function isUserAction(action: StepAction | null): boolean {
+export function isUserAction(action: StepAction | null): boolean {
   return action === StepAction.Click || action === StepAction.Upload || action === StepAction.Select;
 }
 
