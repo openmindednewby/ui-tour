@@ -1,7 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
-import { placeCaption } from '../dom/placement';
-import type { Position } from '../dom/placement';
 import { substitute } from '../dom/text';
 import { tourOf } from '../engine/stepEffects';
 import { runStateAttribute } from '../engine/tourRun';
@@ -16,8 +13,7 @@ import type { TourLabels } from '../labels';
 import type { TourStep } from '../types';
 import { captionStyle, metaStyle, noteStyle, rowStyle } from './styles';
 import { TourButton } from './TourButton';
-
-const START: Position = { left: 12, top: 12 };
+import { useCaptionPosition } from './useCaptionPosition';
 
 function modeName(tour: TourContextValue, mode: TourMode): string {
   if (mode === TourMode.Auto) return tour.labels.modeAuto;
@@ -43,14 +39,8 @@ function forwardLabel(labels: TourLabels, missing: boolean, last: boolean): stri
 export function TourCaption(): ReactElement | null {
   const tour = useTour();
   const { active, view, theme, labels } = tour;
-  const ref = useRef<HTMLDivElement>(null);
-  const [position, setPosition] = useState<Position>(START);
   const stepIndex = active?.step ?? -1;
-  useLayoutEffect(() => {
-    const node = ref.current;
-    if (node === null) return;
-    setPosition(placeCaption(view.rect, { width: node.offsetWidth, height: node.offsetHeight }, { width: window.innerWidth, height: window.innerHeight }));
-  }, [view.rect, stepIndex]);
+  const { ref, position } = useCaptionPosition(view.rect, stepIndex);
   const current = tourOf(tour.tours, active);
   const step = current?.steps[stepIndex];
   if (active === null || current === null || step === undefined) return null;
