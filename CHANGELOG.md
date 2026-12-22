@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.20.0
+
+- Show me: Next stays disabled while a click, upload or pick step is still finding its target and moving the cursor, so a Next press can no longer cancel the click and leave the next screen unopened. `awaitingAction` is now also true in that window.
+
 ## 1.19.0
 
 - The main tour button takes a hover and a pressed fill: `TourTheme.accentHover` / `accentPressed`, which `AppTours` reads from the app theme's `buttonStates.primary`. A theme without them keeps the accent, as before. Story `FirstRunOfferNarrow.showcase.tsx`.

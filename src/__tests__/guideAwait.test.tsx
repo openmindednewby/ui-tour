@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { TourMode } from '../enums/TourMode';
 import { renderTour } from './harness';
 
@@ -39,13 +39,13 @@ describe('TourCaption Next in guide mode', () => {
     expect(screen.getByTestId('tour-next')).not.toBeDisabled();
   });
 
-  it('in show mode, never blocks Next', async () => {
+  it('in show mode once the step click is sent, does not block Next', async () => {
     const harness = renderTour();
     act(() => harness.tour().start('payees', TourMode.Show));
 
     const next = await screen.findByTestId('tour-next');
 
-    expect(next).not.toBeDisabled();
+    await waitFor(() => expect(next).not.toBeDisabled());
     expect(harness.tour().awaitingAction).toBe(false);
   });
 });
