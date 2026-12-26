@@ -1,3 +1,4 @@
+import { waitsForUser } from './engine/waitsForUser';
 import { StepAction } from './enums/StepAction';
 import type { StepTarget, Tour, TourStep } from './types';
 
@@ -12,14 +13,24 @@ function hasTarget(target: StepTarget | undefined | null): boolean {
   return typeof target.name === 'string' ? target.name.trim() !== '' : target.name instanceof RegExp;
 }
 
+const USER_ACTIONS: readonly StepAction[] = [StepAction.Click, StepAction.Type, StepAction.Upload, StepAction.Select];
+
+function waitErrors(where: string, step: TourStep): string[] {
+  if (step.waitForUser === undefined) return [];
+  if (typeof step.waitForUser !== 'boolean') return [`${where}: waitForUser must be true or false`];
+  return step.waitForUser && !USER_ACTIONS.includes(step.action) ? [`${where}: waitForUser needs a click, type, upload or select action`] : [];
+}
+
 function stepErrors(tourId: string, index: number, step: TourStep): string[] {
   const where = `tour ${tourId} step ${index + 1}`;
   const errors: string[] = [];
+  const needsValue = !waitsForUser(step);
   if (!hasTarget(step.target)) errors.push(`${where}: missing target`);
   if (typeof step.text !== 'string' || step.text.trim() === '') errors.push(`${where}: missing text`);
-  if (step.action === StepAction.Type && (step.value ?? '') === '') errors.push(`${where}: type step needs a value`);
-  if (step.action === StepAction.Select && (step.value ?? '').trim() === '') errors.push(`${where}: select step needs an option value`);
-  if (step.action === StepAction.Upload && (step.value ?? '').trim() === '') errors.push(`${where}: upload step needs a url value`);
+  if (needsValue && step.action === StepAction.Type && (step.value ?? '') === '') errors.push(`${where}: type step needs a value`);
+  if (needsValue && step.action === StepAction.Select && (step.value ?? '').trim() === '') errors.push(`${where}: select step needs an option value`);
+  if (needsValue && step.action === StepAction.Upload && (step.value ?? '').trim() === '') errors.push(`${where}: upload step needs a url value`);
+  errors.push(...waitErrors(where, step));
   return errors;
 }
 

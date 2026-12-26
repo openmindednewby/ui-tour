@@ -1,8 +1,23 @@
 import { useEffect, useRef } from 'react';
+import { isTextEntry, isTourButton, keyTargetOf } from '../dom/keyTargets';
 import { StepPhase } from '../enums/StepPhase';
 import { TourMode } from '../enums/TourMode';
 import type { ActiveTour } from '../types';
 import type { TourControls } from './useTourControls';
+
+const FIELD_KEYS = new Set([' ', 'ArrowLeft', 'ArrowRight', 'Escape']);
+
+export interface KeyRules {
+  nextBlocked: boolean;
+  fieldKeys: boolean;
+  buttonSpace: boolean;
+}
+
+function belongsToPage(event: KeyboardEvent, rules: KeyRules, pickerOpen: boolean): boolean {
+  const target = keyTargetOf(event);
+  if (rules.buttonSpace && event.key === ' ' && isTourButton(target)) return true;
+  return rules.fieldKeys && !pickerOpen && FIELD_KEYS.has(event.key) && isTextEntry(target);
+}
 
 export function handleTourKey(key: string, controls: TourControls, nextBlocked = false): boolean {
   if (key === 'F2') controls.openPicker();
@@ -18,14 +33,15 @@ export function handleTourKey(key: string, controls: TourControls, nextBlocked =
   return true;
 }
 
-export function useTourKeys(controls: TourControls, nextBlocked: boolean): void {
+export function useTourKeys(controls: TourControls, rules: KeyRules): void {
   const controlsRef = useRef(controls);
   controlsRef.current = controls;
-  const blockedRef = useRef(nextBlocked);
-  blockedRef.current = nextBlocked;
+  const rulesRef = useRef(rules);
+  rulesRef.current = rules;
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
-      if (!handleTourKey(event.key, controlsRef.current, blockedRef.current)) return;
+      if (belongsToPage(event, rulesRef.current, controlsRef.current.pickerOpen)) return;
+      if (!handleTourKey(event.key, controlsRef.current, rulesRef.current.nextBlocked)) return;
       event.preventDefault();
       event.stopPropagation();
     };
@@ -46,7 +62,7 @@ export function useAutoAdvance(active: ActiveTour | null, phase: StepPhase, paus
 
 export function useRectTracking(phase: StepPhase, refreshRect: () => void): void {
   useEffect(() => {
-    if (phase !== StepPhase.Ready && phase !== StepPhase.Refused) return undefined;
+    if (phase === StepPhase.Idle || phase === StepPhase.Missing) return undefined;
     window.addEventListener('resize', refreshRect);
     window.addEventListener('scroll', refreshRect, true);
     return () => {

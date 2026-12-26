@@ -8,7 +8,8 @@ import type { TourContextValue } from '../context/TourContext';
 import { StepAction } from '../enums/StepAction';
 import { TargetRole } from '../enums/TargetRole';
 import type { TourMode } from '../enums/TourMode';
-import type { Tour, TourEvent, TourRun, TourTheme, TourTiming, TourUser, TourVars } from '../types';
+import type { TourLabels } from '../labels';
+import type { Tour, TourEvent, TourFeatures, TourRun, TourTheme, TourTiming, TourUser, TourVars } from '../types';
 
 export const testTheme: TourTheme = {
   accent: 'darkorange',
@@ -71,11 +72,17 @@ export interface HarnessOptions {
   tours?: Tour[];
   vars?: TourVars;
   modes?: readonly TourMode[];
+  features?: Partial<TourFeatures>;
+  timing?: Partial<TourTiming>;
+  labels?: Partial<TourLabels>;
+  allowWrites?: boolean;
+  testTenant?: boolean;
 }
 
 export interface Harness {
   tour: () => TourContextValue;
   unmount: () => void;
+  rerender: () => void;
 }
 
 interface PageProps {
@@ -104,7 +111,7 @@ export function renderTour(options: HarnessOptions = {}): Harness {
     captured = useTour();
     return null;
   }
-  const view = render(
+  const tree = (): ReactElement => (
     <TourProvider
       tours={options.tours ?? testTours}
       vars={options.vars}
@@ -112,7 +119,11 @@ export function renderTour(options: HarnessOptions = {}): Harness {
       navigate={options.navigate ?? ignoreRoute}
       getPathname={rootPath}
       theme={testTheme}
-      timing={fastTiming}
+      features={options.features}
+      allowWrites={options.allowWrites}
+      testTenant={options.testTenant}
+      labels={options.labels}
+      timing={{ ...fastTiming, ...options.timing }}
       onEvent={options.onEvent}
       onRunResult={options.onRunResult}
       user={options.user ?? null}
@@ -121,14 +132,16 @@ export function renderTour(options: HarnessOptions = {}): Harness {
       <Capture />
       {options.withPicker === true ? <TourPicker /> : null}
       {options.withOffer === true ? <FirstRunOffer tourId={options.offerTourId} bottomInset={options.offerBottomInset} /> : null}
-    </TourProvider>,
+    </TourProvider>
   );
+  const view = render(tree());
   return {
     tour: () => {
       if (captured === null) throw new Error('TourProvider not mounted');
       return captured;
     },
     unmount: view.unmount,
+    rerender: () => view.rerender(tree()),
   };
 }
 

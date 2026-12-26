@@ -21,6 +21,9 @@ export interface TourLabels {
   paused: string;
   autoPlaying: string;
   autoStopped: string;
+  pause: string;
+  resume: string;
+  waitingForUser: string;
   guideHint: string;
   continueHint: string;
   offerTitle: string;
@@ -52,6 +55,9 @@ export const defaultTourLabels: TourLabels = {
   paused: 'Paused: Space resumes',
   autoPlaying: 'Auto-play: Space pauses',
   autoStopped: 'Auto-play stopped: this step did not play',
+  pause: 'Pause',
+  resume: 'Continue',
+  waitingForUser: 'Waiting for you',
   guideHint: 'Click the highlighted item, or press Next',
   continueHint: 'Press Next to continue',
   offerTitle: 'Take a 1-minute tour',

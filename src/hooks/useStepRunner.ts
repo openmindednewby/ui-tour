@@ -2,10 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MutableRefObject } from 'react';
 import { rectOf } from '../dom/pointer';
 import { ACTED_VIEW, applyOutcome, cursorMover, IDLE_VIEW, LOADING_VIEW, skipsInAuto, stepOf, tourOf } from '../engine/stepEffects';
+import { waitWhile } from '../dom/waitForTarget';
 import { runStep } from '../engine/runStep';
 import { hasActed, markActed } from '../engine/tourSession';
 import { writePolicyOf } from '../dom/forbidden';
 import { browserFetch } from '../dom/upload';
+import { StepPhase } from '../enums/StepPhase';
+import { TourMode } from '../enums/TourMode';
 import { WritePolicy } from '../enums/WritePolicy';
 import { STALL_SLACK_MS } from '../constants';
 import type { ActiveTour, Point, StepView, Tour, TourStep, TourTiming, TourVars } from '../types';
@@ -19,6 +22,8 @@ export interface StepRunnerOptions {
   timing: TourTiming;
   allowWrites: boolean;
   testTenant: boolean;
+  held: boolean;
+  marksTarget: boolean;
   onSkip: () => void;
 }
 
@@ -64,9 +69,23 @@ export function useStepRunner(options: StepRunnerOptions): StepRunner {
     }
     let cancelled = false;
     let settled = false;
-    const stall = setTimeout(() => {
-      if (!settled) setAttempt((count) => count + 1);
-    }, stallMsOf(step, latest.timing));
+    const isHeld = (): boolean => !cancelled && optionsRef.current.held;
+    const mayGoOn = async (): Promise<boolean> => {
+      await waitWhile(isHeld);
+      return !cancelled;
+    };
+    const skip = async (): Promise<void> => {
+      if (await mayGoOn()) optionsRef.current.onSkip();
+    };
+    let stall: ReturnType<typeof setTimeout>;
+    const watchStall = (): void => {
+      stall = setTimeout(() => {
+        if (settled) return;
+        if (isHeld()) watchStall();
+        else setAttempt((count) => count + 1);
+      }, stallMsOf(step, latest.timing));
+    };
+    watchStall();
     setView(LOADING_VIEW);
     const tour = tourOf(latest.tours, active);
     const writePolicy = tour === null ? WritePolicy.None : writePolicyOf(tour, latest.allowWrites, latest.testTenant);
@@ -80,14 +99,19 @@ export function useStepRunner(options: StepRunnerOptions): StepRunner {
       navigate: latest.navigate,
       getPathname: latest.getPathname,
       isCancelled: () => cancelled,
-      moveCursor: cursorMover(latest.timing.cursorMs, setCursor, setRipple),
+      moveCursor: cursorMover(latest.timing.cursorMs, setCursor, setRipple, mayGoOn),
       onActed: () => markActed(active),
+      onTarget: (node) => {
+        if (cancelled || active.mode !== TourMode.Auto || !latest.marksTarget) return;
+        nodeRef.current = node;
+        setView({ phase: StepPhase.Loading, rect: rectOf(node), refusedName: '' });
+      },
     }).then((outcome) => {
       settled = true;
       clearTimeout(stall);
       if (cancelled) return;
-      if (skipsInAuto(outcome, active.mode, step)) optionsRef.current.onSkip();
-      else applyOutcome(outcome, nodeRef, setView, optionsRef.current.onSkip);
+      if (skipsInAuto(outcome, active.mode, step)) void skip();
+      else applyOutcome(outcome, nodeRef, setView, () => void skip());
     });
     return () => {
       cancelled = true;

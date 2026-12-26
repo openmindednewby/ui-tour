@@ -1,7 +1,7 @@
 import { fontStack } from '../fontStack';
 import type { CSSProperties } from 'react';
 import { LAYER_Z, MIN_HIT, RING_PADDING } from '../constants';
-import type { Position } from '../dom/placement';
+import type { CaptionSpot } from '../dom/placement';
 import type { Point, TargetRect, TourTheme } from '../types';
 
 const EASE = 'cubic-bezier(.4,0,.2,1)';
@@ -26,12 +26,13 @@ export function scrimStyle(theme: TourTheme): CSSProperties {
   return { position: 'fixed', inset: 0, zIndex: LAYER_Z, pointerEvents: 'none', background: theme.scrim };
 }
 
-export function captionStyle(theme: TourTheme, position: Position): CSSProperties {
+export function captionStyle(theme: TourTheme, position: CaptionSpot): CSSProperties {
   return {
     position: 'fixed',
     zIndex: LAYER_Z + 5,
     left: position.left,
     top: position.top,
+    ...(position.maxHeight === undefined ? {} : { maxHeight: position.maxHeight, overflowY: 'auto' }),
     width: 'min(440px, calc(100vw - 24px))',
     boxSizing: 'border-box',
     background: theme.surface,
