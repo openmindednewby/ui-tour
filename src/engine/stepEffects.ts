@@ -26,10 +26,12 @@ export function cursorMover(
   cursorMs: number,
   setCursor: Dispatch<SetStateAction<Point | null>>,
   setRipple: Dispatch<SetStateAction<Point | null>>,
+  mayAct: () => Promise<boolean>,
 ): (point: Point) => Promise<void> {
   return async (point) => {
     setCursor(point);
     await sleep(cursorMs);
+    if (!(await mayAct())) return;
     setRipple(point);
     setTimeout(() => setRipple(null), RIPPLE_MS);
   };
@@ -52,6 +54,6 @@ export function applyOutcome(
     setView({ phase: StepPhase.Refused, rect: rectOf(outcome.node), refusedName: outcome.name });
   } else if (outcome.kind === StepOutcomeKind.Ready) {
     nodeRef.current = outcome.clicked ? null : outcome.node;
-    setView({ phase: StepPhase.Ready, rect: outcome.clicked ? null : rectOf(outcome.node), refusedName: '' });
+    setView((current) => ({ phase: StepPhase.Ready, rect: outcome.clicked ? null : rectOf(outcome.node), refusedName: '', captionRect: current.rect }));
   }
 }

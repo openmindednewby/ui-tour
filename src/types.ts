@@ -28,7 +28,7 @@ export interface TourStep {
   cleanup?: boolean;
   /** Opt-in: this select changes no data (a filter, a sort), so it may run in a tour that writes nothing. */
   readSafe?: boolean;
-  /** Opt-in: the tour never acts on this step in any mode; it goes on once the person has done it. */
+  /** Opt-in: only the person acts on this step, in every mode and whatever the write flags say. */
   waitForUser?: boolean;
 }
 

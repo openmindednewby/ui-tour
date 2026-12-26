@@ -8,10 +8,11 @@ import { chooseMenuOption } from '../dom/menuSelect';
 import { WritePolicy } from '../enums/WritePolicy';
 import type { FileFetcher } from '../dom/upload';
 import { isToggleControl } from '../dom/clickTarget';
-import { centreOf, dispatchClick, typeValue } from '../dom/pointer';
+import { centreOf, dispatchClick, isPointIn, typeValue } from '../dom/pointer';
 import { accessibleName, substitute } from '../dom/text';
 import { waitForTarget } from '../dom/waitForTarget';
 import { bringIntoView } from '../dom/scrollPane';
+import { waitsForUser } from './waitsForUser';
 import type { Point, TourStep, TourTiming, TourVars } from '../types';
 
 export interface StepRunContext {
@@ -26,6 +27,7 @@ export interface StepRunContext {
   isCancelled: () => boolean;
   moveCursor: (point: Point) => Promise<void>;
   onActed?: () => void;
+  onTarget?: (node: Element) => void;
 }
 
 export type StepOutcome =
@@ -75,11 +77,13 @@ async function select(context: StepRunContext, node: Element): Promise<StepOutco
 
 async function perform(context: StepRunContext, node: Element): Promise<StepOutcome> {
   const { step, mode } = context;
+  if (waitsForUser(step)) return ready(node, false);
   const acts = mode !== TourMode.Guide;
   if (step.action === StepAction.Upload) return acts ? upload(context, node) : ready(node, false);
   if (step.action === StepAction.Select) return acts ? select(context, node) : ready(node, false);
   if (step.action === StepAction.Type) {
     if (acts) await context.moveCursor(centreOf(node));
+    if (context.isCancelled()) return CANCELLED;
     await typeValue(node, substitute(step.value ?? '', context.vars), context.timing.typeMs);
     return ready(node, false);
   }
@@ -92,7 +96,7 @@ async function perform(context: StepRunContext, node: Element): Promise<StepOutc
   if (context.isCancelled()) return CANCELLED;
   if (live === null) return MISSING;
   context.onActed?.();
-  dispatchClick(live, live === node ? point : centreOf(live));
+  dispatchClick(live, isPointIn(live, point) ? point : centreOf(live));
   return ready(live, true);
 }
 
@@ -109,5 +113,6 @@ export async function runStep(context: StepRunContext): Promise<StepOutcome> {
   if (context.isCancelled()) return CANCELLED;
   if (node === null) return { kind: step.optional === true ? StepOutcomeKind.Skip : StepOutcomeKind.Missing };
   bringIntoView(node);
+  context.onTarget?.(node);
   return perform(context, node);
 }

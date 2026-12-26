@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.22.0
+
+Everything here is opt-in; an app that passes nothing sees no change.
+
+- `features` on `TourProvider` / `AppTours` (`Partial<TourFeatures>`, all off by default):
+  - `pauseButtonEnabled`: a Pause/Continue button on the Auto caption (`tour-pause`; labels `pause`, `resume`). While paused, a press or typing that has not started yet waits too, Next stays disabled until it is done, and Space on a caption button presses that button.
+  - `fieldKeysEnabled`: Space, the arrow keys and Escape stay with a text field or editable element that has the focus. F2 still opens the list.
+  - `markBeforePressEnabled`: Auto rings the target before it presses (for `timing.cursorMs`), and the caption stands beside the target, or gets shorter, instead of covering it, also right after the press.
+- `waitForUser: true` on a step: the tour never clicks, types, picks or uploads there, in any mode and whatever `allowSave`, `allowWrites` or `testTenant` say. It goes on once the person has acted on the target; events sent by the tour or by a script do not count. Next stays disabled until then. The caption shows the new label `waitingForUser` and carries `data-tour-waiting="true"`; `useTour().waitingForUser` holds the same state. `validateTours` rejects the flag on a step without an action, and any value other than true or false.
+- Ending or leaving a type step while the cursor is still moving no longer types into the field afterwards.
+- Story `AutoTour.showcase.tsx`, with an Auto-only list and its own button label (`modes={[TourMode.Auto]}` and `labels.auto`, both already there).
+
 ## 1.21.0
 
 - The caption keeps its place when the text reflows (caption position hook and placement fix).

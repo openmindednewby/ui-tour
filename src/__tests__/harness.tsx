@@ -75,11 +75,14 @@ export interface HarnessOptions {
   features?: Partial<TourFeatures>;
   timing?: Partial<TourTiming>;
   labels?: Partial<TourLabels>;
+  allowWrites?: boolean;
+  testTenant?: boolean;
 }
 
 export interface Harness {
   tour: () => TourContextValue;
   unmount: () => void;
+  rerender: () => void;
 }
 
 interface PageProps {
@@ -108,7 +111,7 @@ export function renderTour(options: HarnessOptions = {}): Harness {
     captured = useTour();
     return null;
   }
-  const view = render(
+  const tree = (): ReactElement => (
     <TourProvider
       tours={options.tours ?? testTours}
       vars={options.vars}
@@ -117,6 +120,8 @@ export function renderTour(options: HarnessOptions = {}): Harness {
       getPathname={rootPath}
       theme={testTheme}
       features={options.features}
+      allowWrites={options.allowWrites}
+      testTenant={options.testTenant}
       labels={options.labels}
       timing={{ ...fastTiming, ...options.timing }}
       onEvent={options.onEvent}
@@ -127,14 +132,16 @@ export function renderTour(options: HarnessOptions = {}): Harness {
       <Capture />
       {options.withPicker === true ? <TourPicker /> : null}
       {options.withOffer === true ? <FirstRunOffer tourId={options.offerTourId} bottomInset={options.offerBottomInset} /> : null}
-    </TourProvider>,
+    </TourProvider>
   );
+  const view = render(tree());
   return {
     tour: () => {
       if (captured === null) throw new Error('TourProvider not mounted');
       return captured;
     },
     unmount: view.unmount,
+    rerender: () => view.rerender(tree()),
   };
 }
 

@@ -1,30 +1,38 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
+import { placeClear } from '../dom/placeClear';
 import { placeCaption } from '../dom/placement';
-import type { Position } from '../dom/placement';
+import type { CaptionSpot } from '../dom/placement';
 import type { TargetRect } from '../types';
 
-const START: Position = { left: 12, top: 12 };
+const START: CaptionSpot = { left: 12, top: 12 };
 
 export interface CaptionPlacement {
   ref: RefObject<HTMLDivElement | null>;
-  position: Position;
+  position: CaptionSpot;
 }
 
-function samePosition(a: Position, b: Position): boolean {
-  return a.left === b.left && a.top === b.top;
+function samePosition(a: CaptionSpot, b: CaptionSpot): boolean {
+  return a.left === b.left && a.top === b.top && a.maxHeight === b.maxHeight;
 }
 
-/** Keeps the caption beside its target and inside the viewport as the caption, target or window changes. */
-export function useCaptionPosition(rect: TargetRect | null, stepIndex: number): CaptionPlacement {
+function naturalHeight(node: HTMLElement): number {
+  return Math.max(node.offsetHeight, node.scrollHeight + node.offsetHeight - node.clientHeight);
+}
+
+/** Keeps the caption beside its target and inside the viewport; `clear` also keeps it off the target. */
+export function useCaptionPosition(rect: TargetRect | null, stepIndex: number, clear = false): CaptionPlacement {
   const ref = useRef<HTMLDivElement>(null);
-  const [position, setPosition] = useState<Position>(START);
+  const [position, setPosition] = useState<CaptionSpot>(START);
   const place = useCallback(() => {
     const node = ref.current;
     if (node === null) return;
-    const next = placeCaption(rect, { width: node.offsetWidth, height: node.offsetHeight }, { width: window.innerWidth, height: window.innerHeight });
+    const viewport = { width: window.innerWidth, height: window.innerHeight };
+    const next = clear
+      ? placeClear(rect, { width: node.offsetWidth, height: naturalHeight(node) }, viewport)
+      : placeCaption(rect, { width: node.offsetWidth, height: node.offsetHeight }, viewport);
     setPosition((current) => (samePosition(current, next) ? current : next));
-  }, [rect]);
+  }, [rect, clear]);
   useLayoutEffect(() => {
     place();
   }, [place, stepIndex]);

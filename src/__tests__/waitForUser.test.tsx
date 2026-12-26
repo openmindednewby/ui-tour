@@ -7,6 +7,8 @@ import { validateTours } from '../validateTours';
 import { pause, renderTour } from './harness';
 import type { Harness, HarnessOptions } from './harness';
 
+jest.mock('../dom/isPersonEvent', () => ({ isPersonEvent: () => true }));
+
 const saveStep: TourStep = { target: { role: TargetRole.Button, name: 'Save' }, text: 'Your turn', action: StepAction.Click, waitForUser: true };
 const typeStep: TourStep = { target: { role: TargetRole.Field, name: 'Payee name' }, text: 'Your turn', action: StepAction.Type, value: 'Demo', waitForUser: true };
 const timing = { autoMs: 300 };
@@ -112,11 +114,38 @@ describe('a step that waits for the person', () => {
     expect({ valueBefore, spaceKept, textWhileTyping }).toEqual({ valueBefore: '', spaceKept: true, textWhileTyping: 'Your turn' });
   });
 
+  it('when the person goes Back to the step, waits for a new act', async () => {
+    const harness = await startWaiting(saveStep, { timing: { autoMs: 5000 } });
+    fireEvent.click(saveButton());
+    await screen.findByText('After you');
+
+    act(() => harness.tour().back());
+
+    expect(await screen.findByText('Waiting for you')).toBeInTheDocument();
+    expect(harness.tour().waitingForUser).toBe(true);
+  });
+
   it('on a step with no action, reports a validation error', () => {
     const tours = tourWith({ ...saveStep, action: StepAction.None });
 
     const { errors } = validateTours(tours);
 
     expect(errors).toEqual(['tour wait step 1: waitForUser needs a click, type, upload or select action']);
+  });
+
+  it('with a flag that is not true or false, reports a validation error', () => {
+    const tours = tourWith({ ...saveStep, waitForUser: 'yes' as unknown as boolean });
+
+    const { errors } = validateTours(tours);
+
+    expect(errors).toEqual(['tour wait step 1: waitForUser must be true or false']);
+  });
+
+  it('on a step with no target, reports a validation error', () => {
+    const tours = tourWith({ ...saveStep, target: '' });
+
+    const { errors } = validateTours(tours);
+
+    expect(errors).toEqual(['tour wait step 1: missing target']);
   });
 });

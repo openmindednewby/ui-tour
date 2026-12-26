@@ -4,7 +4,7 @@ In-app guided tours for React Native Web apps. Three modes:
 
 - **Guide me**: the page is dimmed, the target is ringed, the user clicks it (or presses Next / Right arrow).
 - **Show me**: a themed cursor moves to the target and clicks or types by itself, then waits for Next.
-- **Auto**: like Show me, and advances on its own every 2 s; Space pauses.
+- **Auto**: like Show me, and advances on its own every 2 s; Space pauses, and so does a button with `features.pauseButtonEnabled`.
 
 Write controls (Save, Submit, Approve, Reject, Delete, Reset, Pay, Send, Publish) are never clicked. Only a tour flagged `allowSave`, in an app that passes `allowWrites`, may press a plain "Save"; only a `recipe` tour with `allowWrites` may press Save, Submit, Send and Publish.
 
@@ -51,7 +51,7 @@ Open the picker from a Help menu with `useTour().openPicker()`; F2 opens it anyw
 
 | Export | What it is |
 |---|---|
-| `TourProvider` | `tours`, `navigate`, `theme`, `onEvent?`, `user?`, `labels?`, `allowWrites?`, `vars?`, `timing?`, `getPathname?`, `modes?`, `children` |
+| `TourProvider` | `tours`, `navigate`, `theme`, `onEvent?`, `user?`, `labels?`, `allowWrites?`, `vars?`, `timing?`, `getPathname?`, `modes?`, `features?`, `children` |
 | `useTour()` | `start(tourId, mode)`, `next`, `back`, `end`, `togglePause`, `openPicker`, `closePicker`, `active`, `pickerOpen`, `tours` |
 | `TourPicker` | Tours grouped by category, collapsible, step count, one start button per mode in `modes` (default Guide me / Show me / Auto) per tour; focus starts on the first tour's first mode |
 | `FirstRunOffer` | `tourId?`, `mode?`: a dismissible card shown once per user; dismissing or finishing a tour hides it for good. Put an element with a `data-tour-offer-slot` attribute on the page and the card renders in flow inside it, so it never covers page controls; with no slot it stays a fixed card, or a compact chip that opens the card on pages narrower than 768 px |
@@ -60,6 +60,27 @@ Open the picker from a Help menu with `useTour().openPicker()`; F2 opens it anyw
 | `defaultTourLabels`, `formatLabel` | English defaults; pass translated `labels` (placeholders `{{p1}}`, `{{p2}}`) |
 
 A step target is a testID string (`data-testid`) or `{ role, name, nth?, exact?, within? }` with role `button`, `heading`, `group`, `field` or `text`. `{name}` placeholders in a step's `text`, `value` and `route` are filled from `vars`.
+
+### Auto for people who only watch
+
+```tsx
+<TourProvider
+  modes={[TourMode.Auto]}
+  labels={{ auto: 'Start tour', pause: 'Pause', resume: 'Continue', waitingForUser: 'Waiting for you' }}
+  features={{ pauseButtonEnabled: true, fieldKeysEnabled: true, markBeforePressEnabled: true }}
+  ...
+>
+```
+
+| Feature (all off by default) | What it does |
+|---|---|
+| `pauseButtonEnabled` | Pause/Continue on the Auto caption, so a phone can pause. A press or typing that has not started waits as well; typing that has started runs to its end |
+| `fieldKeysEnabled` | Space, the arrow keys and Escape stay with a focused text field. After a type step the focus is in the field, so Space no longer pauses there: turn on the Pause button too |
+| `markBeforePressEnabled` | Auto rings the target for `timing.cursorMs` before it presses, and the caption never covers the target unless the target fills the window |
+
+### A step only the person can do
+
+`waitForUser: true` on a step stops the tour there in every mode. The tour never clicks, types, picks or uploads on it, whatever `allowSave`, `allowWrites` or `testTenant` say. It goes on `timing.guideAdvanceMs` after the person's own act: a click on the target (`Click`), text typed and then Enter or leaving the field (`Type`), or a change of the browser's own control (`Upload`, `Select`; a menu drawn by the app sends no change event, so use `Click` there). Events from a script do not count. Next and the right arrow do nothing until the person has acted; Back and End work, and the app can call `useTour().next()`, which only moves on. In a paused tour it goes on after Continue. In `expectAllToursPlay` such a step ends as stuck: play these tours in your own spec, wait for `[data-tour-waiting="true"]` and press the target there.
 
 ### Theme
 
@@ -93,6 +114,7 @@ import { TOURS } from '../tours';
 | Prop | What it is |
 |---|---|
 | `modes` | Which start buttons the picker shows, in order, e.g. `[TourMode.Show]`; the first is primary, focused, and the first-run offer's default; default `ALL_TOUR_MODES` |
+| `features` | Pause button, field keys and mark before a press, as on `TourProvider` |
 | `tours` | Key-based tours: `title`, `category` and each step `text` are translation keys |
 | `translate` | The app translate function (`FM`); a missing key keeps the English default |
 | `theme` | The app theme (`colors`, `palette.primary`, `mode?`, `typography?`); `dark?` overrides the mode |
@@ -116,6 +138,7 @@ import { TOURS } from '../tours';
 | `text` | Translation key of the caption text; `{name}` placeholders come from `vars` |
 | `action` | `StepAction.Click`, `Type` (needs `value`), `Upload` (needs a URL `value`, `{var}` filled) or `None` |
 | `route?` | Navigates there first; `{name}` placeholders come from `vars` (`/t/{tenantSlug}/register`) |
+| `waitForUser?` | The tour never acts here; it waits for the person (see above) |
 | `optional?` | Skipped when the target is absent |
 | `wait?` | Extra wait in ms before the step |
 | `readSafe?` | Only on a `Select` step: states that the control changes no data (a filter, a sort), so Show and Auto may run it in a tour that writes nothing. Without it such a select is refused; a control name or option value that starts with a write verb stays refused |
