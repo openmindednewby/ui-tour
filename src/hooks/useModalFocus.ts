@@ -1,59 +1,70 @@
 import { useEffect, useRef } from 'react';
 import { isPersonEvent } from '../dom/isPersonEvent';
-import { isInCaption, modalAround, openModal, tourTabStop } from '../dom/tabStops';
+import { forgetLeftControl, holdBlur, leftControl, tellLeftControl } from '../dom/leftControl';
+import { isInCaption, isInTour, modalAround, openModal, tourTabStop } from '../dom/tabStops';
 
-function isPlainTab(event: KeyboardEvent): boolean {
-  return event.key === 'Tab' && !event.altKey && !event.ctrlKey && !event.metaKey;
+interface FocusWatch {
+  enabled: boolean;
+  lostInCaption: boolean;
+  pressesCaption: boolean;
 }
 
-function sendBlur(from: HTMLElement, to: EventTarget): void {
-  from.dispatchEvent(new FocusEvent('blur', { relatedTarget: to }));
-  from.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: to }));
+function onTab(watch: FocusWatch, event: KeyboardEvent): void {
+  const isPlainTab = event.key === 'Tab' && !event.altKey && !event.ctrlKey && !event.metaKey;
+  if (!watch.enabled || !isPlainTab || !isPersonEvent(event)) return;
+  const stop = tourTabStop(document.activeElement, event.shiftKey, watch.lostInCaption);
+  stop?.focus();
+  if (stop === null || document.activeElement !== stop) return;
+  event.preventDefault();
+  event.stopPropagation();
+}
+
+function onFocus(watch: FocusWatch, event: FocusEvent): void {
+  if (!(event.target instanceof Element)) return;
+  watch.lostInCaption = isInCaption(event.target);
+  if (watch.lostInCaption && watch.enabled && openModal() !== null) event.stopPropagation();
+  if (isInTour(event.target)) return;
+  tellLeftControl(event.target);
+  forgetLeftControl();
+}
+
+function onBlur(watch: FocusWatch, event: FocusEvent): void {
+  if (!watch.enabled || !(event.target instanceof HTMLElement)) return;
+  const goesNowhere = !(event.relatedTarget instanceof Element);
+  if (isInCaption(event.target)) return;
+  const goesToCaption = isInCaption(event.relatedTarget) || (goesNowhere && watch.pressesCaption);
+  if (!goesToCaption || modalAround(event.target) === null) return;
+  event.stopPropagation();
+  watch.lostInCaption = true;
+  holdBlur(event.target);
+}
+
+function onPress(watch: FocusWatch, event: Event): void {
+  if (event.type === 'pointerdown') watch.pressesCaption = isInCaption(event.target);
+  if (isPersonEvent(event) && !isInTour(event.target)) tellLeftControl(event.target);
 }
 
 /** Makes the caption part of the Tab round of an open modal dialog, unseen by the dialog's own focus trap. */
-export function useModalFocus(enabled: boolean): void {
-  const enabledRef = useRef(enabled);
-  enabledRef.current = enabled;
-  const leftRef = useRef<HTMLElement | null>(null);
+export function useModalFocus(isRunning: boolean, pickerOpen: boolean): void {
+  const watch = useRef<FocusWatch>({ enabled: false, lostInCaption: false, pressesCaption: false });
+  watch.current.enabled = isRunning && !pickerOpen;
   useEffect(() => {
-    let lostInCaption = false;
-    const onKey = (event: KeyboardEvent): void => {
-      if (!enabledRef.current || !isPlainTab(event) || !isPersonEvent(event)) return;
-      const stop = tourTabStop(document.activeElement, event.shiftKey, lostInCaption);
-      stop?.focus();
-      if (stop === null || document.activeElement !== stop) return;
-      event.preventDefault();
-      event.stopPropagation();
-    };
-    const onFocus = (event: FocusEvent): void => {
-      if (!(event.target instanceof Element)) return;
-      lostInCaption = isInCaption(event.target);
-      if (lostInCaption && enabledRef.current && openModal() !== null) {
-        event.stopPropagation();
-        return;
-      }
-      const left = leftRef.current;
-      leftRef.current = null;
-      if (left !== null && left !== event.target && left.isConnected) sendBlur(left, event.target);
-    };
-    const onBlur = (event: FocusEvent): void => {
-      if (!enabledRef.current || !(event.target instanceof HTMLElement)) return;
-      if (!isInCaption(event.relatedTarget) || modalAround(event.target) === null) return;
-      event.stopPropagation();
-      leftRef.current = event.target;
-    };
-    window.addEventListener('keydown', onKey, true);
-    ['focus', 'focusin'].forEach((type) => window.addEventListener(type, onFocus as EventListener, true));
-    ['blur', 'focusout'].forEach((type) => window.addEventListener(type, onBlur as EventListener, true));
-    return () => {
-      window.removeEventListener('keydown', onKey, true);
-      ['focus', 'focusin'].forEach((type) => window.removeEventListener(type, onFocus as EventListener, true));
-      ['blur', 'focusout'].forEach((type) => window.removeEventListener(type, onBlur as EventListener, true));
-    };
+    const state = watch.current;
+    const listeners: Array<{ types: string[]; listen: (event: Event) => void }> = [
+      { types: ['keydown'], listen: (event) => onTab(state, event as KeyboardEvent) },
+      { types: ['focus', 'focusin'], listen: (event) => onFocus(state, event as FocusEvent) },
+      { types: ['blur', 'focusout'], listen: (event) => onBlur(state, event as FocusEvent) },
+      { types: ['pointerdown', 'click'], listen: (event) => onPress(state, event) },
+      { types: ['pointerup', 'pointercancel'], listen: () => { state.pressesCaption = false; } },
+    ];
+    listeners.forEach(({ types, listen }) => types.forEach((type) => window.addEventListener(type, listen, true)));
+    return () => listeners.forEach(({ types, listen }) => types.forEach((type) => window.removeEventListener(type, listen, true)));
   }, []);
   useEffect(() => {
+    if (isRunning) return;
+    tellLeftControl(null);
     const hasNoFocus = document.activeElement === null || document.activeElement === document.body;
-    if (!enabled && hasNoFocus && leftRef.current?.isConnected === true) leftRef.current.focus();
-  }, [enabled]);
+    if (hasNoFocus) leftControl()?.focus();
+    forgetLeftControl();
+  }, [isRunning]);
 }

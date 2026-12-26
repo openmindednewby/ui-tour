@@ -15,6 +15,7 @@ import type { TourStep } from '../types';
 import { captionStyle, metaStyle, noteStyle, rowStyle } from './styles';
 import { PauseButton } from './PauseButton';
 import { TourButton } from './TourButton';
+import { useSpaceIsFree } from '../hooks/useSpaceIsFree';
 import { useCaptionPosition } from './useCaptionPosition';
 
 function modeName(tour: TourContextValue, mode: TourMode): string {
@@ -31,6 +32,10 @@ function hintFor(tour: TourContextValue, mode: TourMode, step: TourStep, last: b
   return mode === TourMode.Guide && step.action === StepAction.Click ? tour.labels.guideHint : tour.labels.continueHint;
 }
 
+function namesSpace(tour: TourContextValue, hint: string): boolean {
+  return hint === tour.labels.autoPlaying || (hint === tour.labels.paused && tour.features.pauseButtonEnabled);
+}
+
 function noteFor(tour: TourContextValue): string {
   if (tour.view.phase === StepPhase.Missing) return tour.labels.unavailable;
   return tour.view.phase === StepPhase.Refused ? formatLabel(tour.labels.refused, tour.view.refusedName) : '';
@@ -44,6 +49,7 @@ function forwardLabel(labels: TourLabels, missing: boolean, last: boolean): stri
 export function TourCaption(): ReactElement | null {
   const tour = useTour();
   const { active, view, theme, labels } = tour;
+  const spaceIsFree = useSpaceIsFree(tour.features.fieldKeysEnabled);
   const stepIndex = active?.step ?? -1;
   const current = tourOf(tour.tours, active);
   const step = current?.steps[stepIndex];
@@ -53,6 +59,7 @@ export function TourCaption(): ReactElement | null {
   const last = stepIndex === current.steps.length - 1;
   const missing = view.phase === StepPhase.Missing;
   const note = noteFor(tour);
+  const hint = hintFor(tour, active.mode, step, last);
   return (
     <div ref={ref} role="dialog" aria-live="polite" aria-label={current.title} data-testid="tour-caption" data-tour-id={current.id} data-tour-step={stepIndex + 1} data-tour-steps={current.steps.length} data-tour-skipped={tour.skipped} data-tour-run-state={runStateAttribute(tour.run)} data-tour-waiting={tour.waitingForUser ? 'true' : undefined} style={captionStyle(theme, position)}>
       <div style={metaStyle(theme)}>{formatLabel(labels.captionMeta, current.title, stepIndex + 1, current.steps.length, modeName(tour, active.mode))}</div>
@@ -63,7 +70,7 @@ export function TourCaption(): ReactElement | null {
         <TourButton label={forwardLabel(labels, missing, last)} onPress={tour.next} theme={theme} testID={missing ? 'tour-skip' : 'tour-next'} disabled={tour.awaitingAction} primary />
         <PauseButton />
         <TourButton label={labels.end} onPress={tour.end} theme={theme} testID="tour-end" />
-        <span>{hintFor(tour, active.mode, step, last)}</span>
+        <span style={{ visibility: spaceIsFree || !namesSpace(tour, hint) ? 'visible' : 'hidden' }}>{hint}</span>
       </div>
     </div>
   );

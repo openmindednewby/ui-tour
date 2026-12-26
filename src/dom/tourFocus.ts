@@ -1,9 +1,13 @@
+import { isKeyboardOnCaption } from './tabStops';
+
 let focusedByTour: Element | null = null;
 
-/** Focuses a field for the tour's own typing, so the tour's keys still work there until the person takes over. */
-export function focusByTour(node: HTMLElement): void {
+/** Focuses a field for the tour; false when a person has the keyboard on the caption, who then keeps the focus. */
+export function focusByTour(node: HTMLElement): boolean {
+  if (isKeyboardOnCaption()) return false;
   node.focus();
   focusedByTour = node;
+  return true;
 }
 
 export function isFocusedByTour(node: EventTarget | null): boolean {

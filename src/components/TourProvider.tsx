@@ -55,7 +55,7 @@ function WebTourProvider(props: TourProviderProps): ReactElement {
     modes: props.modes ?? ALL_TOUR_MODES,
     features,
   });
-  useModalFocus(value.active !== null && !value.pickerOpen);
+  useModalFocus(value.active !== null, value.pickerOpen);
   return (
     <TourContext.Provider value={value}>
       {props.children}
