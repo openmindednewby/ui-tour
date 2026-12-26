@@ -54,16 +54,19 @@ async function fetchBlob(url: string, fetcher: FileFetcher): Promise<Blob | null
   }
 }
 
-/** Fetches `url` and puts it in `input` as the user's chosen file, then fires input and change; false when the fetch fails. */
-export async function uploadFromUrl(input: HTMLInputElement, url: string, fetcher: FileFetcher): Promise<boolean> {
+/** Fetches `url` as a named file; null when the fetch fails. */
+export async function fetchUpload(url: string, fetcher: FileFetcher): Promise<File | null> {
   const blob = await fetchBlob(url, fetcher);
-  if (blob === null) return false;
+  if (blob === null) return null;
   const name = fileNameOf(url);
-  const file = new File([blob], name, { type: typeOf(blob, name) });
+  return new File([blob], name, { type: typeOf(blob, name) });
+}
+
+/** Puts `file` in `input` as the user's chosen file, then fires input and change. */
+export function putFile(input: HTMLInputElement, file: File): void {
   Object.defineProperty(input, 'files', { value: fileListOf(file), configurable: true });
   input.dispatchEvent(new Event('input', { bubbles: true }));
   input.dispatchEvent(new Event('change', { bubbles: true }));
-  return true;
 }
 
 /** The browser's fetch, as a file fetcher. */

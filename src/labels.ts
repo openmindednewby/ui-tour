@@ -21,9 +21,9 @@ export interface TourLabels {
   paused: string;
   autoPlaying: string;
   autoStopped: string;
-  pause: string;
-  resume: string;
-  waitingForUser: string;
+  pause?: string;
+  resume?: string;
+  waitingForUser?: string;
   guideHint: string;
   continueHint: string;
   offerTitle: string;
@@ -32,7 +32,9 @@ export interface TourLabels {
   offerDismiss: string;
 }
 
-export const defaultTourLabels: TourLabels = {
+export type FilledTourLabels = Required<TourLabels>;
+
+export const defaultTourLabels: FilledTourLabels = {
   pickerTitle: 'Guided tours',
   pickerIntro: 'Guide me: you click, the tour highlights. Show me: the tour clicks for you. Auto: plays on its own, Space pauses.',
   groupTitle: '{{p1}} ({{p2}})',

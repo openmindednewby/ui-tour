@@ -2,14 +2,20 @@
 
 ## 1.22.0
 
-Everything here is opt-in; an app that passes nothing sees no change.
+New parts are opt-in. The check right before each action, the stop of running typing and uploads, and the unknown-key check in `validateTours` apply to every app.
 
 - `features` on `TourProvider` / `AppTours` (`Partial<TourFeatures>`, all off by default):
-  - `pauseButtonEnabled`: a Pause/Continue button on the Auto caption (`tour-pause`; labels `pause`, `resume`). While paused, a press or typing that has not started yet waits too, Next stays disabled until it is done, and Space on a caption button presses that button.
+  - `pauseButtonEnabled`: a Pause/Continue button on the Auto caption (`tour-pause`; labels `pause`, `resume`). While paused, a press or typing that has not started yet waits too, and Space on a caption button presses that button.
   - `fieldKeysEnabled`: Space, the arrow keys and Escape stay with a text field or editable element that has the focus. F2 still opens the list.
   - `markBeforePressEnabled`: Auto rings the target before it presses (for `timing.cursorMs`), and the caption stands beside the target, or gets shorter, instead of covering it, also right after the press.
-- `waitForUser: true` on a step: the tour never clicks, types, picks or uploads there, in any mode and whatever `allowSave`, `allowWrites` or `testTenant` say. It goes on once the person has acted on the target; events sent by the tour or by a script do not count. Next stays disabled until then. The caption shows the new label `waitingForUser` and carries `data-tour-waiting="true"`; `useTour().waitingForUser` holds the same state. `validateTours` rejects the flag on a step without an action, and any value other than true or false.
-- Ending or leaving a type step while the cursor is still moving no longer types into the field afterwards.
+  - With `pauseButtonEnabled` or `markBeforePressEnabled`, Next stays disabled in Auto until a click, pick or upload is done. It stays enabled on a typing step: pressing it there moves on and stops the typing.
+- `waitForUser: true` on a step: the tour never clicks, types, picks or uploads there, in any mode and whatever `allowSave`, `allowWrites` or `testTenant` say. It goes on once the person has acted on the target; a key press on a React Native web `Pressable` counts too, events sent by the tour or by a script do not. Space, the arrow keys and Escape on the target stay with the target. Next stays disabled until then. The caption shows the new label `waitingForUser` and carries `data-tour-waiting="true"`; `useTour().waitingForUser` holds the same state. `validateTours` rejects the flag on a step without an action, and any value other than true or false.
+- `validateTours` reports unknown keys on a step, so a misspelled flag cannot go unnoticed.
+- `expectAllToursPlay` / `playAllToursInAuto` take `onWaiting(page, { tourId, step })` to do the person's part; without it a waiting step fails as `waiting for the person`, not as `stuck`.
+- `waitsForUser(step)` is exported. The three new labels are optional in `TourLabels`; `useTour().labels` always has them.
+- Before every click, pick, typing and upload the tour checks the live target again, after the cursor has moved and after any pause: the write rules, the app's current `allowWrites` / `testTenant`, `waitForUser`, and that its name is still the same. When anything differs the step is refused and nothing is sent. This applies to every app, not only with `features`.
+- Typing and an upload that are running stop as soon as the step is left or the tour ends; before, they wrote on during the next step.
+- When the target has moved away from the point the cursor went to, the click carries the target's new centre.
 - Story `AutoTour.showcase.tsx`, with an Auto-only list and its own button label (`modes={[TourMode.Auto]}` and `labels.auto`, both already there).
 
 ## 1.21.0

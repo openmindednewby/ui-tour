@@ -14,12 +14,19 @@ export interface TourPage {
   waitForTimeout(ms: number): Promise<void>;
 }
 
+export interface WaitingStep {
+  tourId: string;
+  step: number;
+}
+
 export interface PlayToursOptions {
   ids?: readonly string[];
   openPicker?: (page: TourPage) => Promise<void>;
   stepTimeoutMs?: number;
   pollMs?: number;
   maxSkippedRatio?: number;
+  /** Does the person's part on a `waitForUser` step; without it such a tour fails as waiting for the person. */
+  onWaiting?: (page: TourPage, waiting: WaitingStep) => Promise<void>;
 }
 
 export interface TourRunResult {

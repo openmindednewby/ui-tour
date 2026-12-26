@@ -6,6 +6,14 @@ import { validateTours } from './validateTours';
 const tourWith = (steps: unknown[], id = 'a'): Tour => ({ id, title: 'A', category: 'C', steps }) as unknown as Tour;
 
 describe('validateTours', () => {
+  it('with a misspelled step key, reports the key', () => {
+    const step = { target: 'send', text: 'Send', action: StepAction.Click, waitForUsr: true };
+
+    const { errors } = validateTours([{ id: 'order', title: 'Order', category: 'Orders', steps: [step] }]);
+
+    expect(errors).toEqual(['tour order step 1: unknown key "waitForUsr"']);
+  });
+
   it('with well-formed tours, reports valid with no errors', () => {
     const tours = [tourWith([{ target: 'x', text: 'Hi', action: StepAction.None }, { target: { role: TargetRole.Button, name: 'Open' }, text: 'Go', action: StepAction.Click }])];
 

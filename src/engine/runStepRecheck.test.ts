@@ -42,7 +42,7 @@ function eventsDuring(type: string): Event[] {
 }
 
 describe('runStep when the target changes before the action', () => {
-  it.each(['Send', 'Order now'])('with a button relabelled to "%s", refuses the click', async (name) => {
+  it.each(['Send', 'Place order', 'Check (2)'])('with a button relabelled to "%s", refuses the click', async (name) => {
     page('<button data-testid="target">Check</button>');
     const clicks = eventsDuring('click');
 
@@ -72,11 +72,11 @@ describe('runStep when the target changes before the action', () => {
     expect(clicks).toHaveLength(0);
   });
 
-  it('with only the count in the name changed, still clicks', async () => {
-    page('<button data-testid="target">Orders</button>');
+  it('with a button replaced by one of the same name, clicks the live one', async () => {
+    page('<button data-testid="target">Check</button>');
     const clicks = eventsDuring('click');
 
-    const outcome = await runStep(contextFor(clickStep, () => relabel('Orders (3)')));
+    const outcome = await runStep(contextFor(clickStep, () => page('<button data-testid="target">Check</button>')));
 
     expect(outcome.kind).toBe(StepOutcomeKind.Ready);
     expect(clicks).toHaveLength(1);

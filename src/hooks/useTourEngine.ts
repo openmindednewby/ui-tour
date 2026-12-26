@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { TourMode } from '../enums/TourMode';
 import type { TourContextValue } from '../context/TourContext';
 import { stepOf } from '../engine/stepEffects';
+import { liveTargetHolds } from '../engine/liveTargetHolds';
 import { waitsForUser } from '../engine/waitsForUser';
 import { StepPhase } from '../enums/StepPhase';
 import { defaultTourLabels } from '../labels';
@@ -34,21 +35,22 @@ export interface TourEngineOptions {
 
 export function useTourEngine(options: TourEngineOptions): TourContextValue {
   const tracker = useTourRun(options.onEvent, options.onRunResult);
-  const controls = useTourControls({ ...options, onEvent: tracker.onEvent });
+  const { controls, isCurrent } = useTourControls({ ...options, onEvent: tracker.onEvent });
   const { active, paused } = controls;
   const { features, timing } = options;
   const autoPaused = paused && active?.mode === TourMode.Auto;
-  const runner = useStepRunner({ ...options, active, onSkip: controls.skipOptional, held: features.pauseButtonEnabled && autoPaused, marksTarget: features.markBeforePressEnabled });
+  const runner = useStepRunner({ ...options, active, onSkip: controls.skipOptional, isCurrent, held: features.pauseButtonEnabled && autoPaused, marksTarget: features.markBeforePressEnabled });
   const { phase } = runner.view;
   const step = stepOf(options.tours, active);
   const userActs = waitsForUser(step);
   const action = userActs ? null : (step?.action ?? null);
-  const waitingForUser = useUserWait({ active, phase, step, vars: options.vars, nodeRef: runner.nodeRef, next: controls.next, delayMs: timing.guideAdvanceMs, paused: autoPaused });
+  const isInTarget = (node: EventTarget | null): boolean => step !== null && liveTargetHolds(runner.nodeRef.current, step, options.vars, node);
+  const waitingForUser = useUserWait({ active, phase, step, isInTarget, next: controls.next, delayMs: timing.guideAdvanceMs, paused: autoPaused });
   const guideAwaits = useGuideAwait({ active, phase, action, nodeRef: runner.nodeRef, next: controls.next, delayMs: timing.guideAdvanceMs });
   const autoBlocks = features.pauseButtonEnabled || features.markBeforePressEnabled;
   const userStepLoads = userActs && phase === StepPhase.Loading;
   const awaitingAction = waitingForUser || userStepLoads || guideAwaits || showClickPending(active, phase, action, autoBlocks);
-  useTourKeys(controls, { nextBlocked: awaitingAction, fieldKeys: features.fieldKeysEnabled || userActs, buttonSpace: features.pauseButtonEnabled });
+  useTourKeys(controls, { nextBlocked: awaitingAction, fieldKeys: features.fieldKeysEnabled || userActs, buttonSpace: features.pauseButtonEnabled, isPersonsTarget: (node) => userActs && isInTarget(node) });
   useRunWatch(active, phase, tracker);
   useAutoAdvance(userActs ? null : active, phase, paused, timing.autoMs, controls.next);
   useRectTracking(phase, runner.refreshRect);
