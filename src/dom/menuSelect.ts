@@ -5,6 +5,7 @@ export interface MenuPick {
   wanted: string;
   waitMs: number;
   isCancelled: () => boolean;
+  settle?: (option: Element) => Promise<void>;
   press: (control: Element) => boolean;
 }
 
@@ -39,6 +40,7 @@ export async function chooseMenuOption(node: Element, pick: MenuPick): Promise<b
   if (trigger === null || !pick.press(trigger)) return false;
   const testID = node.getAttribute('data-testid') ?? '';
   const found = await waitForOption(testID, pick);
+  if (found !== null) await pick.settle?.(found);
   const option = menuOptionOf(testID, pick.wanted);
   return found !== null && option !== null && !pick.isCancelled() && pick.press(option);
 }

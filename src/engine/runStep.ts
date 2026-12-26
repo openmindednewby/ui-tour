@@ -6,13 +6,13 @@ import { chooseOption, optionOf, selectOf } from '../dom/select';
 import { chooseMenuOption } from '../dom/menuSelect';
 import type { WritePolicy } from '../enums/WritePolicy';
 import type { FileFetcher } from '../dom/upload';
-import { centreOf, isPointIn, typeValue } from '../dom/pointer';
+import { centreOf, typeValue } from '../dom/pointer';
 import { substitute } from '../dom/text';
 import { waitForTarget } from '../dom/waitForTarget';
 import { bringIntoView } from '../dom/scrollPane';
 import { blockerOf, mayPick, refused } from './actRules';
 import type { StepRules } from './actRules';
-import { guardedAct, guardedPress } from './guardedAct';
+import { guardedAct, guardedPress, pressPoint, waitUntilUncovered } from './guardedAct';
 import { waitsForUser } from './waitsForUser';
 import type { Point, TourStep, TourTiming, TourVars } from '../types';
 
@@ -27,6 +27,7 @@ export interface StepRunContext {
   navigate: (route: string) => void;
   getPathname: () => string;
   isCancelled: () => boolean;
+  whileHeld?: () => Promise<void>;
   moveCursor: (point: Point) => Promise<void>;
   onActed?: () => void;
   onTarget?: (node: Element) => void;
@@ -72,7 +73,8 @@ async function pickInMenu(context: StepRunContext, live: Element, wanted: string
     if (blocked !== null) blocks.push(blocked);
     return blocked === null;
   };
-  const picked = await chooseMenuOption(live, { wanted, waitMs: context.timing.waitMs, isCancelled: context.isCancelled, press });
+  const settle = (option: Element): Promise<void> => waitUntilUncovered(context, option, centreOf(option));
+  const picked = await chooseMenuOption(live, { settle, wanted, waitMs: context.timing.waitMs, isCancelled: context.isCancelled, press });
   if (blocks[0] !== undefined) return refused(blocks[0]);
   return picked ? ready(live, true) : MISSING;
 }
@@ -90,6 +92,7 @@ function pickInSelect(context: StepRunContext, live: Element, control: HTMLSelec
 function select(context: StepRunContext, node: Element): Promise<StepOutcome> {
   const wanted = substitute(context.step.value ?? '', context.vars);
   return guardedAct(context, node, {
+    pressAt: selectOf(node) === null ? centreOf(node) : undefined,
     prepare: () => context.moveCursor(centreOf(node)),
     act: (live) => {
       const control = selectOf(live);
@@ -113,9 +116,10 @@ function type(context: StepRunContext, node: Element): Promise<StepOutcome> {
 function click(context: StepRunContext, node: Element): Promise<StepOutcome> {
   const point = centreOf(node);
   return guardedAct(context, node, {
+    pressAt: point,
     prepare: () => context.moveCursor(point),
     act: (live) => {
-      const blocked = guardedPress(context, live, isPointIn(live, point) ? point : centreOf(live));
+      const blocked = guardedPress(context, live, pressPoint(live, point));
       return blocked === null ? ready(live, true) : refused(blocked);
     },
   });

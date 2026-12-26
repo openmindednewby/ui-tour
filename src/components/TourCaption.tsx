@@ -22,11 +22,12 @@ function modeName(tour: TourContextValue, mode: TourMode): string {
   return mode === TourMode.Show ? tour.labels.modeShow : tour.labels.modeGuide;
 }
 
-function hintFor(tour: TourContextValue, mode: TourMode, step: TourStep): string {
+function hintFor(tour: TourContextValue, mode: TourMode, step: TourStep, last: boolean): string {
   if (mode === TourMode.Auto && tour.run.state === TourRunState.Failed) return tour.labels.autoStopped;
   if (mode === TourMode.Auto && tour.paused) return tour.labels.paused;
   if (tour.waitingForUser) return tour.labels.waitingForUser;
   if (mode === TourMode.Auto) return tour.labels.autoPlaying;
+  if (last && tour.view.phase === StepPhase.Refused) return '';
   return mode === TourMode.Guide && step.action === StepAction.Click ? tour.labels.guideHint : tour.labels.continueHint;
 }
 
@@ -49,6 +50,7 @@ export function TourCaption(): ReactElement | null {
   const clear = waitsForUser(step) || (active?.mode === TourMode.Auto && tour.features.markBeforePressEnabled);
   const { ref, position } = useCaptionPosition(view.rect ?? view.captionRect ?? null, stepIndex, clear);
   if (active === null || current === null || step === undefined) return null;
+  const last = stepIndex === current.steps.length - 1;
   const missing = view.phase === StepPhase.Missing;
   const note = noteFor(tour);
   return (
@@ -58,10 +60,10 @@ export function TourCaption(): ReactElement | null {
       {note !== '' ? <div data-testid="tour-note" style={noteStyle(theme)}>{note}</div> : null}
       <div style={rowStyle(theme)}>
         <TourButton label={labels.back} onPress={tour.back} theme={theme} testID="tour-back" />
-        <TourButton label={forwardLabel(labels, missing, stepIndex === current.steps.length - 1)} onPress={tour.next} theme={theme} testID={missing ? 'tour-skip' : 'tour-next'} disabled={tour.awaitingAction} primary />
+        <TourButton label={forwardLabel(labels, missing, last)} onPress={tour.next} theme={theme} testID={missing ? 'tour-skip' : 'tour-next'} disabled={tour.awaitingAction} primary />
         <PauseButton />
         <TourButton label={labels.end} onPress={tour.end} theme={theme} testID="tour-end" />
-        <span>{hintFor(tour, active.mode, step)}</span>
+        <span>{hintFor(tour, active.mode, step, last)}</span>
       </div>
     </div>
   );
