@@ -12,6 +12,7 @@ New parts are opt-in. The rules listed under "Changed for every app" apply witho
 - `waitForUser: true` on a step: the tour never clicks, types, picks or uploads there, in any mode and whatever `allowSave`, `allowWrites` or `testTenant` say. It goes on once the person has acted on the target; a key press on a React Native web `Pressable` counts too, events sent by the tour or by a script do not. Space, the arrow keys and Escape on the target stay with the target. Next stays disabled until then. The caption shows the new label `waitingForUser` and carries `data-tour-waiting="true"`; `useTour().waitingForUser` holds the same state. `validateTours` rejects the flag on a step without an action, and any value other than true or false.
 - `expectAllToursPlay` / `playAllToursInAuto` take `onWaiting(page, { tourId, step })` to do the person's part; without it a waiting step fails as `waiting for the person`, not as `stuck`.
 - `waitsForUser(step)` is exported. The three new labels are optional in `TourLabels`; `useTour().labels` always has them.
+- A step that hangs is started again after five waits (`timing.waitMs`) in a tour with a `waitForUser` step or one of `features` on, since it may also wait for a toast. In every other tour it stays at two waits, as in 1.21.
 - Story `AutoTour.showcase.tsx`, with an Auto-only list and its own button label (`modes={[TourMode.Auto]}` and `labels.auto`, both already there).
 
 Changed for every app (README, "Forbidden actions"):

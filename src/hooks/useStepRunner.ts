@@ -12,9 +12,10 @@ import { browserFetch } from '../dom/upload';
 import { StepPhase } from '../enums/StepPhase';
 import { TourMode } from '../enums/TourMode';
 import { STALL_SLACK_MS } from '../constants';
-import type { ActiveTour, Point, StepView, Tour, TourFeatures, TourStep, TourTiming, TourVars } from '../types';
+import type { ActiveTour, Point, StepView, Tour, TourFeatures, TourTiming, TourVars } from '../types';
 
-const WAITS_PER_STEP = 5;
+const WAITS_PER_STEP = 2;
+const WAITS_PER_STRICT_STEP = 5;
 
 export interface StepRunnerOptions {
   tours: readonly Tour[];
@@ -39,8 +40,9 @@ export interface StepRunner {
   refreshRect: () => void;
 }
 
-function stallMsOf(step: TourStep, timing: TourTiming): number {
-  return WAITS_PER_STEP * (step.wait ?? timing.waitMs) + timing.cursorMs + timing.typeMs * (step.value?.length ?? 0) + STALL_SLACK_MS;
+function stallMsOf({ step, strict }: StepRules, timing: TourTiming): number {
+  const waits = strict ? WAITS_PER_STRICT_STEP : WAITS_PER_STEP;
+  return waits * (step.wait ?? timing.waitMs) + timing.cursorMs + timing.typeMs * (step.value?.length ?? 0) + STALL_SLACK_MS;
 }
 
 function rulesOf({ tours, allowWrites, testTenant, features }: StepRunnerOptions, active: ActiveTour): StepRules | null {
@@ -97,7 +99,7 @@ export function useStepRunner(options: StepRunnerOptions): StepRunner {
         if (settled) return;
         if (isHeld()) watchStall();
         else setAttempt((count) => count + 1);
-      }, stallMsOf(step, latest.timing));
+      }, stallMsOf(rules, latest.timing));
     };
     watchStall();
     setView(LOADING_VIEW);
