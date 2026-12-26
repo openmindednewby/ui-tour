@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import { createPortal } from 'react-dom';
@@ -8,7 +8,7 @@ import { TargetRole } from '../enums/TargetRole';
 import { TourMode } from '../enums/TourMode';
 import type { StepTarget, Tour, TourStep } from '../types';
 import { validateTours } from '../validateTours';
-import { pause, renderTour } from './harness';
+import { renderTour } from './harness';
 import type { Harness, HarnessOptions } from './harness';
 
 const waitingFor = (target: StepTarget): TourStep => ({ target, text: 'Your turn', action: StepAction.Click, waitForUser: true });
@@ -16,9 +16,9 @@ const clickOn = (target: StepTarget): TourStep => ({ target, text: 'The tour cli
 const tourOf = (...steps: TourStep[]): Tour[] => [{ id: 't', title: 'Tour', category: 'Orders', steps }];
 
 async function start(options: HarnessOptions): Promise<Harness> {
-  const harness = renderTour({ timing: { autoMs: 5000 }, ...options });
+  const harness = renderTour({ timing: { autoMs: 60000 }, ...options });
   act(() => harness.tour().start('t', TourMode.Auto));
-  await act(() => pause(100));
+  await screen.findByTestId('tour-caption');
   return harness;
 }
 
@@ -37,14 +37,14 @@ describe('a button that a waiting step can mean', () => {
     const onPlace = jest.fn();
     const place: StepTarget = { role: TargetRole.Button, name: 'Place order' };
     const harness = await start({ tours: tourOf(clickOn('order-next'), waitingFor(place)), page: <ReviewThenPlace onPlace={onPlace} /> });
+    await screen.findByText('Place order');
     act(() => harness.tour().next());
     await screen.findByText('Waiting for you');
 
     act(() => harness.tour().back());
-    await act(() => pause(120));
 
+    expect(await screen.findByTestId('tour-note')).toHaveTextContent('never clicks "Place order"');
     expect(onPlace).not.toHaveBeenCalled();
-    expect(screen.getByTestId('tour-note')).toHaveTextContent('never clicks "Place order"');
   });
 
   it('when both steps share its test id, is not pressed even once', async () => {
@@ -52,6 +52,7 @@ describe('a button that a waiting step can mean', () => {
 
     await start({ tours: tourOf(clickOn('order-next'), waitingFor('order-next')), page: <ReviewThenPlace onPlace={onPlace} /> });
 
+    expect(await screen.findByTestId('tour-note')).toHaveTextContent('never clicks "Review order"');
     expect(screen.getByTestId('order-next')).toHaveTextContent('Review order');
     expect(onPlace).not.toHaveBeenCalled();
   });
@@ -64,13 +65,14 @@ describe('a button that a waiting step can mean', () => {
       turn = () => setOrder(13);
       return <button type="button" data-testid="row" onClick={() => opened.push(order)}>Order {order}</button>;
     }
-    await start({ tours: tourOf(clickOn('row')), page: <Row />, features: { pauseButtonEnabled: true }, timing: { cursorMs: 200, autoMs: 5000 } });
+    await start({ tours: tourOf(clickOn('row')), page: <Row />, features: { pauseButtonEnabled: true }, timing: { cursorMs: 800, autoMs: 60000 } });
+    await screen.findByTestId('tour-cursor');
     fireEvent.click(screen.getByTestId('tour-pause'));
 
     act(() => turn());
     fireEvent.click(screen.getByTestId('tour-pause'));
-    await act(() => pause(300));
 
+    await waitFor(() => expect(screen.getByTestId('tour-note')).toHaveTextContent('never clicks "Order 13"'), { timeout: 4000 });
     expect(opened).toEqual([]);
   });
 
@@ -101,6 +103,6 @@ describe('a portal drawn by a component inside a Send button', () => {
 
     await start({ tours: tourOf(clickOn('in-portal')), page });
 
-    expect(onSend).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
   });
 });
