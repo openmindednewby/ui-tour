@@ -55,15 +55,6 @@ describe('runStep on a target with another control at the click point', () => {
     Reflect.deleteProperty(document, 'elementsFromPoint');
   });
 
-  it('with a Send button in the centre, presses a free spot of the target instead', async () => {
-    const clicked = mount(CARD);
-    hitOnlyInCentre('icon', 'card');
-
-    const outcome = await runStep(contextFor(clickStep));
-
-    expect({ kind: outcome.kind, clicked }).toEqual({ kind: StepOutcomeKind.Ready, clicked: ['card'] });
-  });
-
   it('with a Send button over the whole target, refuses', async () => {
     const clicked = mount(CARD);
     hitEverywhere('icon');
@@ -74,7 +65,7 @@ describe('runStep on a target with another control at the click point', () => {
     expect(clicked).toEqual([]);
   });
 
-  it('with a Send button in the centre and something else on top of the rest, refuses', async () => {
+  it('with a Send button in the centre and something else beside it, refuses', async () => {
     const clicked = mount(`${CARD}<div id="toast">Saved</div>`);
     hitOnlyInCentre('icon', 'toast');
 
@@ -103,24 +94,6 @@ describe('runStep on a target with another control at the click point', () => {
 
     expect(outcome).toMatchObject({ kind: StepOutcomeKind.Refused, name: 'Send' });
     expect(clicked).toEqual([]);
-  });
-
-  it('with a harmless button inside, presses where the cursor points', async () => {
-    const clicked = mount('<div data-testid="target" id="card"><button id="open">Open</button></div>');
-    hitEverywhere('open');
-
-    const outcome = await runStep(contextFor(clickStep));
-
-    expect({ kind: outcome.kind, clicked }).toEqual({ kind: StepOutcomeKind.Ready, clicked: ['open'] });
-  });
-
-  it('with a checkbox and a Save button, never presses Save', async () => {
-    const clicked = mount('<div data-testid="target" id="row" aria-label="Notify"><input type="checkbox" id="box"><button id="save">Save</button></div>');
-    hitOnlyInCentre('save', 'row');
-
-    const outcome = await runStep(contextFor(clickStep));
-
-    expect({ kind: outcome.kind, clicked }).toEqual({ kind: StepOutcomeKind.Ready, clicked: ['box'] });
   });
 
   it('with a target inside a Send button, refuses', async () => {

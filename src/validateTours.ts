@@ -1,3 +1,4 @@
+import { targetKey } from './engine/targetKey';
 import { waitsForUser } from './engine/waitsForUser';
 import { StepAction } from './enums/StepAction';
 import type { StepTarget, Tour, TourStep } from './types';
@@ -23,6 +24,14 @@ function waitErrors(where: string, step: TourStep): string[] {
   if (step.waitForUser === undefined) return [];
   if (typeof step.waitForUser !== 'boolean') return [`${where}: waitForUser must be true or false`];
   return step.waitForUser && !USER_ACTIONS.includes(step.action) ? [`${where}: waitForUser needs a click, type, upload or select action`] : [];
+}
+
+function sharedTargetErrors(tourId: string, steps: readonly TourStep[]): string[] {
+  return steps.flatMap((step, index) => {
+    if (waitsForUser(step) || step.action === StepAction.None || !hasTarget(step.target)) return [];
+    const waiting = steps.findIndex((other) => waitsForUser(other) && hasTarget(other.target) && targetKey(other.target) === targetKey(step.target));
+    return waiting < 0 ? [] : [`tour ${tourId} step ${index + 1}: acts on the target of the waiting step ${waiting + 1}, so it is always refused`];
+  });
 }
 
 function stepErrors(tourId: string, index: number, step: TourStep): string[] {
@@ -65,7 +74,7 @@ export function validateTours(tours: readonly Tour[]): TourValidation {
     if (steps.length === 0) errors.push(`tour ${id}: has no steps`);
     if (tour.allowWrites === true && tour.recipe !== true) errors.push(`tour ${id}: allowWrites needs recipe: true`);
     steps.forEach((step, stepIndex) => errors.push(...stepErrors(id, stepIndex, step)));
-    errors.push(...cleanupErrors(id, tour, steps));
+    errors.push(...cleanupErrors(id, tour, steps), ...sharedTargetErrors(id, steps));
   });
   return { valid: errors.length === 0, errors };
 }

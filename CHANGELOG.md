@@ -2,7 +2,7 @@
 
 ## 1.22.0
 
-New parts are opt-in. The check right before each action, the stop of running typing and uploads, and the unknown-key check in `validateTours` apply to every app.
+New parts are opt-in. The rules listed under "Changed for every app" apply without any flag.
 
 - `features` on `TourProvider` / `AppTours` (`Partial<TourFeatures>`, all off by default):
   - `pauseButtonEnabled`: a Pause/Continue button on the Auto caption (`tour-pause`; labels `pause`, `resume`). While paused, a press or typing that has not started yet waits too, and Space on a caption button presses that button.
@@ -10,14 +10,24 @@ New parts are opt-in. The check right before each action, the stop of running ty
   - `markBeforePressEnabled`: Auto rings the target before it presses (for `timing.cursorMs`), and the caption stands beside the target, or gets shorter, instead of covering it, also right after the press.
   - With `pauseButtonEnabled` or `markBeforePressEnabled`, Next stays disabled in Auto until a click, pick or upload is done. It stays enabled on a typing step: pressing it there moves on and stops the typing.
 - `waitForUser: true` on a step: the tour never clicks, types, picks or uploads there, in any mode and whatever `allowSave`, `allowWrites` or `testTenant` say. It goes on once the person has acted on the target; a key press on a React Native web `Pressable` counts too, events sent by the tour or by a script do not. Space, the arrow keys and Escape on the target stay with the target. Next stays disabled until then. The caption shows the new label `waitingForUser` and carries `data-tour-waiting="true"`; `useTour().waitingForUser` holds the same state. `validateTours` rejects the flag on a step without an action, and any value other than true or false.
-- `validateTours` reports unknown keys on a step, so a misspelled flag cannot go unnoticed.
 - `expectAllToursPlay` / `playAllToursInAuto` take `onWaiting(page, { tourId, step })` to do the person's part; without it a waiting step fails as `waiting for the person`, not as `stuck`.
 - `waitsForUser(step)` is exported. The three new labels are optional in `TourLabels`; `useTour().labels` always has them.
-- Before every click, pick, typing and upload the tour checks the live target again, after the cursor has moved and after any pause: the write rules, the app's current `allowWrites` / `testTenant`, `waitForUser`, and that its name is still the same apart from a trailing count ("Orders" to "Orders (3)"). When anything differs the step is refused and nothing is sent. This applies to every app, not only with `features`.
-- A click is judged by the control it really lands on. When that is another control than the target (a Send button inside a card, or around the target) and it is a forbidden write or the target of a `waitForUser` step, the click goes to a free spot of the target, or is refused when there is none. The tour's own caption never counts as covering the target. The label of an option found by its test id or value is checked in the same way.
+- Story `AutoTour.showcase.tsx`, with an Auto-only list and its own button label (`modes={[TourMode.Auto]}` and `labels.auto`, both already there).
+
+Changed for every app (README, "Forbidden actions"):
+
+- The rules are checked again on the live element right before every click, pick, typing and upload, with the app's current `allowWrites` / `testTenant`. Refused means nothing is sent.
+- A click is refused when the browser would hit another control inside the target, a focusable part or a part with its own hand cursor. Before, that control was pressed. The target's own single checkbox, radio, switch or menu trigger still works.
+- A row whose switch ignores the pointer (`FormSwitch`) gets one click on the row; before, the switch and the row both fired.
+- A click, typing, pick or upload is refused when a control around the target is a forbidden write or a button or link without a name.
+- Names are read in full: `aria-labelledby`, image `alt` and `title` count too, and words in separate elements are read with a space between them. A write verb found there is refused, and so is a button or link without any name.
+- A `<select>` is no longer named by its options, so one that lists "Delete all" first can be picked with `readSafe`.
+- A target that is replaced by another element while the cursor moves is refused when its name differs. On the same element a changed name is refused only when the new one is a forbidden write; tours with a `waitForUser` step or one of `features` on are stricter.
+- An option found by its test id or value is refused when its label is a forbidden write.
 - Typing and an upload that are running stop as soon as the step is left or the tour ends; before, they wrote on during the next step.
 - When the target has moved away from the point the cursor went to, the click carries the target's new centre.
-- Story `AutoTour.showcase.tsx`, with an Auto-only list and its own button label (`modes={[TourMode.Auto]}` and `labels.auto`, both already there).
+- A regular expression with the `g` or `y` flag in a target name gives the same answer every time.
+- `validateTours` is stricter: it reports unknown keys on a step, and an acting step (click, type, select, upload) with the same target as a `waitForUser` step.
 
 ## 1.21.0
 

@@ -38,7 +38,7 @@ describe('a click step on a card that holds the button of a later waiting step',
 
     act(() => harness.tour().start('order', TourMode.Auto));
 
-    await waitFor(() => expect(screen.getByTestId('tour-note')).toHaveTextContent('never clicks "Place order"'));
+    await waitFor(() => expect(screen.getByTestId('tour-note')).toHaveTextContent('never clicks "Order card"'));
     expect(onPlace).not.toHaveBeenCalled();
   });
 });

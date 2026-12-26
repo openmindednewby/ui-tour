@@ -28,6 +28,8 @@ function pageWith(): ReactElement {
       <Pressable testID="press" role="button"><Text>Place order</Text></Pressable>
       <input data-testid="field" />
       <input type="file" data-testid="file" />
+      <input data-testid="note" />
+      <input type="file" data-testid="logo" />
       <select data-testid="list"><option>One</option><option>Two</option></select>
       <button type="button" data-testid="other">Other</button>
     </main>
@@ -57,14 +59,14 @@ describe('a waiting step and the acts around it', () => {
   });
 
   it('after Next during typing, gets no more letters from the step before', async () => {
-    const harness = startTour([{ target: 'field', text: 'Typing', action: StepAction.Type, value: 'abcdefghij' }, fieldStep], { timing: { typeMs: 30 } });
-    await waitFor(() => expect(screen.getByTestId<HTMLInputElement>('field').value.length).toBeGreaterThan(1));
+    const harness = startTour([{ target: 'note', text: 'Typing', action: StepAction.Type, value: 'abcdefghij' }, fieldStep], { timing: { typeMs: 30 } });
+    await waitFor(() => expect(screen.getByTestId<HTMLInputElement>('note').value.length).toBeGreaterThan(1));
     act(() => harness.tour().next());
-    const typedSoFar = screen.getByTestId<HTMLInputElement>('field').value;
+    const typedSoFar = screen.getByTestId<HTMLInputElement>('note').value;
 
     await act(() => pause(300));
 
-    expect(screen.getByTestId('field')).toHaveValue(typedSoFar);
+    expect(screen.getByTestId('note')).toHaveValue(typedSoFar);
   });
 
   it('when a slow file of the step before arrives, does not take it', async () => {
@@ -72,9 +74,9 @@ describe('a waiting step and the acts around it', () => {
     globalThis.fetch = jest.fn(() => new Promise<Response>((resolve) => {
       arrive = () => resolve({ ok: true, blob: () => Promise.resolve(new Blob(['x'])) } as Response);
     }));
-    const harness = startTour([{ ...fileStep, waitForUser: undefined, value: 'https://files.example.test/a.png' }, fileStep]);
+    const harness = startTour([{ ...fileStep, target: 'logo', waitForUser: undefined, value: 'https://files.example.test/a.png' }, fileStep]);
     const onChange = jest.fn();
-    screen.getByTestId('file').addEventListener('change', onChange);
+    screen.getByTestId('logo').addEventListener('change', onChange);
     await waitFor(() => expect(globalThis.fetch).toHaveBeenCalled());
     act(() => harness.tour().next());
     await screen.findByText('Waiting for you');
@@ -152,9 +154,9 @@ describe('a waiting step and the acts around it', () => {
     expect(await screen.findByText('After you')).toBeInTheDocument();
   });
 
-  it('with text the step before typed, waits for the person to type', async () => {
-    const harness = startTour([{ target: 'field', text: 'Typing', action: StepAction.Type, value: 'ab' }, fieldStep, lastStep]);
-    await waitFor(() => expect(screen.getByTestId('field')).toHaveValue('ab'));
+  it('with text that was there before the step, waits for the person to type', async () => {
+    const harness = startTour([{ ...lastStep, text: 'Before' }, fieldStep, lastStep]);
+    fireEvent.input(screen.getByTestId('field'), { target: { value: 'ab' } });
     act(() => harness.tour().next());
     await screen.findByText('Waiting for you');
 

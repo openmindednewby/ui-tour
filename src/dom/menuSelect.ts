@@ -37,6 +37,8 @@ async function waitForOption(testID: string, { wanted, waitMs, isCancelled }: Me
 export async function chooseMenuOption(node: Element, pick: MenuPick): Promise<boolean> {
   const trigger = menuTriggerOf(node);
   if (trigger === null || !pick.press(trigger)) return false;
-  const option = await waitForOption(node.getAttribute('data-testid') ?? '', pick);
-  return option !== null && !pick.isCancelled() && pick.press(option);
+  const testID = node.getAttribute('data-testid') ?? '';
+  const found = await waitForOption(testID, pick);
+  const option = menuOptionOf(testID, pick.wanted);
+  return found !== null && option !== null && !pick.isCancelled() && pick.press(option);
 }
