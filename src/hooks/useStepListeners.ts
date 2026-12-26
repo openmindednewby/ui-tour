@@ -1,24 +1,29 @@
 import { useEffect, useRef } from 'react';
-import { isTextEntry, isTourButton, keyTargetOf } from '../dom/keyTargets';
+import { isPersonEvent } from '../dom/isPersonEvent';
+import { isTextEntry, keyTargetOf, usesKey } from '../dom/keyTargets';
+import { isFocusedByTour, releaseTourFocus } from '../dom/tourFocus';
 import { StepPhase } from '../enums/StepPhase';
 import { TourMode } from '../enums/TourMode';
 import type { ActiveTour } from '../types';
 import type { TourControls } from './useTourControls';
 
-const FIELD_KEYS = new Set([' ', 'ArrowLeft', 'ArrowRight', 'Escape']);
+const SHORTCUTS = new Set([' ', 'ArrowLeft', 'ArrowRight', 'Escape']);
 
 export interface KeyRules {
   nextBlocked: boolean;
   fieldKeys: boolean;
-  buttonSpace: boolean;
   isPersonsTarget: (target: EventTarget | null) => boolean;
 }
 
-function belongsToPage(event: KeyboardEvent, rules: KeyRules, pickerOpen: boolean): boolean {
-  const target = keyTargetOf(event);
-  if (!pickerOpen && FIELD_KEYS.has(event.key) && rules.isPersonsTarget(target)) return true;
-  if (rules.buttonSpace && event.key === ' ' && isTourButton(target)) return true;
-  return rules.fieldKeys && !pickerOpen && FIELD_KEYS.has(event.key) && isTextEntry(target);
+function belongsToPage({ key }: KeyboardEvent, target: EventTarget | null, rules: KeyRules, pickerOpen: boolean): boolean {
+  if (!SHORTCUTS.has(key)) return false;
+  if (pickerOpen) return key === ' ' && usesKey(target, key);
+  if (rules.isPersonsTarget(target) || (rules.fieldKeys && isTextEntry(target))) return true;
+  return !isFocusedByTour(target) && usesKey(target, key);
+}
+
+function isEditing({ key }: KeyboardEvent): boolean {
+  return key === 'Backspace' || key === 'Delete' || (key.length === 1 && key !== ' ');
 }
 
 export function handleTourKey(key: string, controls: TourControls, nextBlocked = false): boolean {
@@ -41,14 +46,33 @@ export function useTourKeys(controls: TourControls, rules: KeyRules): void {
   const rulesRef = useRef(rules);
   rulesRef.current = rules;
   useEffect(() => {
+    let taken: string | null = null;
     const onKey = (event: KeyboardEvent): void => {
-      if (belongsToPage(event, rulesRef.current, controlsRef.current.pickerOpen)) return;
+      taken = null;
+      if (isEditing(event)) releaseTourFocus();
+      if (belongsToPage(event, keyTargetOf(event), rulesRef.current, controlsRef.current.pickerOpen)) return;
       if (!handleTourKey(event.key, controlsRef.current, rulesRef.current.nextBlocked)) return;
+      taken = event.key;
       event.preventDefault();
       event.stopPropagation();
     };
+    const onKeyUp = (event: KeyboardEvent): void => {
+      if (taken === event.key) event.stopPropagation();
+      taken = null;
+    };
+    const onPointerDown = (event: Event): void => {
+      if (isPersonEvent(event)) releaseTourFocus();
+    };
     window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
+    window.addEventListener('keyup', onKeyUp, true);
+    window.addEventListener('focusin', releaseTourFocus, true);
+    window.addEventListener('pointerdown', onPointerDown, true);
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('keyup', onKeyUp, true);
+      window.removeEventListener('focusin', releaseTourFocus, true);
+      window.removeEventListener('pointerdown', onPointerDown, true);
+    };
   }, []);
 }
 

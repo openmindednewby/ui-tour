@@ -4,7 +4,7 @@ In-app guided tours for React Native Web apps. Three modes:
 
 - **Guide me**: the page is dimmed, the target is ringed, the user clicks it (or presses Next / Right arrow).
 - **Show me**: a themed cursor moves to the target and clicks or types by itself, then waits for Next.
-- **Auto**: like Show me, and advances on its own every 2 s; Space pauses, and so does a button with `features.pauseButtonEnabled`.
+- **Auto**: like Show me, and advances on its own every 2 s; Space pauses when no control has the focus, and so does a button with `features.pauseButtonEnabled`.
 
 Write controls (Save, Submit, Approve, Reject, Delete, Reset, Pay, Send, Publish) are never clicked. Only a tour flagged `allowSave`, in an app that passes `allowWrites`, may press a plain "Save"; only a `recipe` tour with `allowWrites` may press Save, Submit, Send and Publish.
 
@@ -75,8 +75,17 @@ A step target is a testID string (`data-testid`) or `{ role, name, nth?, exact?,
 | Feature (all off by default) | What it does |
 |---|---|
 | `pauseButtonEnabled` | Pause/Continue on the Auto caption, so a phone can pause. A press or typing that has not started waits as well; typing that has started runs on while paused, and stops when the step is left |
-| `fieldKeysEnabled` | Space, the arrow keys and Escape stay with a focused text field. After a type step the focus is in the field, so Space no longer pauses there: turn on the Pause button too |
+| `fieldKeysEnabled` | Escape stays with a focused text field, and a field the tour itself typed into keeps all its keys, so Space no longer pauses there: turn on the Pause button too |
 | `markBeforePressEnabled` | Auto rings the target for `timing.cursorMs` before it presses, and the caption never covers the target unless the target fills the window |
+
+### Keyboard
+
+These rules hold in every app, without a flag.
+
+- **A key belongs to the focused control first.** Space and Enter always go to it: a button, link, checkbox, menu entry or field of the page, or a button of the caption. The left and right arrows go to a field, slider, radio button, tab, list or menu, and Escape goes to an open modal dialog or menu. The tour's shortcuts (Space pauses, the arrows step, Escape ends) work when the focus is on nothing that uses the key. The one exception is a text field the tour itself typed into: until the person clicks or types in it, Space still pauses there, unless `fieldKeysEnabled` is on. F2 opens the list from everywhere.
+- **Tab reaches the caption while a modal dialog is open** (`role="dialog"` or `alertdialog` with `aria-modal="true"`). After the last control of the dialog comes the caption, then the first control again; Shift+Tab goes the other way. The rest of the page stays out of reach, as the dialog wants it. When the tour ends from the caption, the focus returns to the dialog control the person came from.
+- **The dialog does not notice.** While the focus is on the caption, the dialog hears no `focus` or `blur`, so its focus trap does not pull back and it does not close itself. The control the person left gets its `blur` when the focus is back in the dialog.
+- **Limits.** A `<dialog>` opened with `showModal()`, or a dialog library that sets `inert` on the rest of the page, blocks the caption for keyboard and pointer alike. A library that cancels every click outside its dialog also cancels a press on the caption.
 
 ### A step only the person can do
 

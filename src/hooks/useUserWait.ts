@@ -78,8 +78,8 @@ export function useUserWait({ active, phase, step, isInTarget, next, delayMs, pa
       markActed(active);
       setDoneStep(active);
     };
-    LISTENED.forEach((type) => document.addEventListener(type, onEvent, true));
-    return () => LISTENED.forEach((type) => document.removeEventListener(type, onEvent, true));
+    LISTENED.forEach((type) => window.addEventListener(type, onEvent, true));
+    return () => LISTENED.forEach((type) => window.removeEventListener(type, onEvent, true));
   }, [waits, done, active, action, isInTargetRef]);
   useEffect(() => {
     if (!done || paused) return undefined;

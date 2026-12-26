@@ -1,4 +1,5 @@
 import type { Point, TargetRect } from '../types';
+import { focusByTour } from './tourFocus';
 import { sleep } from './waitForTarget';
 
 export function rectOf(node: Element): TargetRect {
@@ -29,7 +30,7 @@ function pointerEvent(type: string, init: PointerEventInit): MouseEvent {
 /** Sends the events of one click, asking `mayGoOn` before each; false when it said no. */
 export function dispatchClick(node: Element, point: Point, mayGoOn: () => boolean = () => true): boolean {
   if (isTextField(node)) {
-    node.focus();
+    focusByTour(node);
     return true;
   }
   const init: PointerEventInit = { bubbles: true, cancelable: true, view: window, clientX: point.x, clientY: point.y, button: 0, pointerId: 1, pointerType: 'mouse', isPrimary: true };
@@ -54,7 +55,7 @@ function setNativeValue(node: HTMLInputElement | HTMLTextAreaElement, value: str
 export async function typeValue(node: Element, value: string, typeMs: number, mayGoOn: () => boolean): Promise<boolean> {
   if (!isTextField(node)) return true;
   if (!mayGoOn()) return false;
-  node.focus();
+  focusByTour(node);
   setNativeValue(node, '');
   for (let length = 1; length <= value.length; length += 1) {
     if (!mayGoOn()) return false;
