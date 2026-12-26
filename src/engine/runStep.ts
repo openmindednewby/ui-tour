@@ -6,13 +6,13 @@ import { chooseOption, optionOf, selectOf } from '../dom/select';
 import { chooseMenuOption } from '../dom/menuSelect';
 import type { WritePolicy } from '../enums/WritePolicy';
 import type { FileFetcher } from '../dom/upload';
-import { centreOf, dispatchClick, isPointIn, typeValue } from '../dom/pointer';
-import { pressSpotOf } from '../dom/pressSpot';
+import { centreOf, isPointIn, typeValue } from '../dom/pointer';
 import { substitute } from '../dom/text';
 import { waitForTarget } from '../dom/waitForTarget';
 import { bringIntoView } from '../dom/scrollPane';
-import { guardedAct, mayAct, mayPick, mayPress, refused } from './guardedAct';
-import type { StepRules } from './guardedAct';
+import { blockerOf, mayPick, refused } from './actRules';
+import type { StepRules } from './actRules';
+import { guardedAct, guardedPress } from './guardedAct';
 import { waitsForUser } from './waitsForUser';
 import type { Point, TourStep, TourTiming, TourVars } from '../types';
 
@@ -56,25 +56,19 @@ function upload(context: StepRunContext, node: Element): Promise<StepOutcome> {
     act: (live) => {
       const input = fileInputOf(live);
       if (input === null || file === null) return MISSING;
+      const blocker = blockerOf(context, live, input);
+      if (blocker !== null) return refused(blocker);
       putFile(input, file);
       return ready(live, false);
     },
   });
 }
 
-function pressOrBlock(context: StepRunContext, node: Element, preferred: Point): Element | null {
-  const { point, blocked } = pressSpotOf(node, preferred, (control) => mayPress(context, control));
-  if (point === null) return blocked ?? node;
-  context.onActed?.();
-  dispatchClick(node, point);
-  return null;
-}
-
 async function pickInMenu(context: StepRunContext, live: Element, wanted: string): Promise<StepOutcome> {
   const blocks: Element[] = [];
   const press = (control: Element): boolean => {
-    const allowed = mayAct(context, live) && mayPick(context, control, wanted);
-    const blocked = allowed ? pressOrBlock(context, control, centreOf(control)) : control;
+    const allowed = blockerOf(context, live) === null && mayPick(context, control, wanted);
+    const blocked = allowed ? guardedPress(context, control, centreOf(control)) : control;
     if (blocked !== null) blocks.push(blocked);
     return blocked === null;
   };
@@ -86,7 +80,8 @@ async function pickInMenu(context: StepRunContext, live: Element, wanted: string
 function pickInSelect(context: StepRunContext, live: Element, control: HTMLSelectElement, wanted: string): StepOutcome {
   const option = optionOf(control, wanted);
   if (option === null) return MISSING;
-  if (!mayPick(context, option, wanted)) return refused(option);
+  const blocker = mayPick(context, option, wanted) ? blockerOf(context, live, control) : option;
+  if (blocker !== null) return refused(blocker);
   context.onActed?.();
   chooseOption(control, wanted);
   return ready(live, true);
@@ -107,9 +102,10 @@ function type(context: StepRunContext, node: Element): Promise<StepOutcome> {
   return guardedAct(context, node, {
     prepare: () => (context.mode === TourMode.Guide ? Promise.resolve() : context.moveCursor(centreOf(node))),
     act: async (live) => {
-      await typeValue(live, substitute(context.step.value ?? '', context.vars), context.timing.typeMs, context.isCancelled);
+      const mayGoOn = (): boolean => !context.isCancelled() && live.isConnected && blockerOf(context, live) === null;
+      const done = await typeValue(live, substitute(context.step.value ?? '', context.vars), context.timing.typeMs, mayGoOn);
       if (context.isCancelled()) return CANCELLED;
-      return ready(live, false);
+      return done ? ready(live, false) : refused(blockerOf(context, live) ?? live);
     },
   });
 }
@@ -119,7 +115,7 @@ function click(context: StepRunContext, node: Element): Promise<StepOutcome> {
   return guardedAct(context, node, {
     prepare: () => context.moveCursor(point),
     act: (live) => {
-      const blocked = pressOrBlock(context, live, isPointIn(live, point) ? point : centreOf(live));
+      const blocked = guardedPress(context, live, isPointIn(live, point) ? point : centreOf(live));
       return blocked === null ? ready(live, true) : refused(blocked);
     },
   });

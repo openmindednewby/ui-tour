@@ -1,5 +1,6 @@
 import { TargetRole } from '../enums/TargetRole';
 import type { RoleTarget, StepTarget, TourVars } from '../types';
+import { namesOf, withoutCount } from './names';
 import { bringIntoView, inScrollPane } from './scrollPane';
 import { accessibleName, escapeQuotes, fieldLabel, matchesName, normalise, substitute } from './text';
 
@@ -160,6 +161,27 @@ function findByRole(root: Element, target: RoleTarget, want: string | RegExp): E
   return null;
 }
 
+function wantedName(target: RoleTarget, vars: TourVars): string | RegExp {
+  return typeof target.name === 'string' ? substitute(target.name, vars) : target.name;
+}
+
+function couldBeNamed(node: Element, target: RoleTarget, want: string | RegExp): boolean {
+  if (SKIP_TAGS.has(node.tagName)) return false;
+  if (target.role === TargetRole.Text) return matchesName(normalise(node.textContent), want, false);
+  const names = [accessibleName(node), fieldLabel(node), ...namesOf(node)];
+  return [...names, ...names.map((name) => withoutCount(name, false))].some((name) => matchesName(name, want, target.exact));
+}
+
+/** Every element a step target can mean, shown or not, whatever its `nth`; nothing is scrolled. */
+export function everyTarget(target: StepTarget, vars: TourVars = {}): Element[] {
+  if (typeof target === 'string') return Array.from(document.querySelectorAll(`[data-testid="${escapeQuotes(target)}"]`));
+  const want = wantedName(target, vars);
+  const roots = target.within === undefined ? [document.body] : Array.from(document.querySelectorAll(target.within));
+  const named = roots.flatMap((root) => Array.from(root.querySelectorAll(ROLE_SELECTORS[target.role])))
+    .filter((node) => node.closest(OVERLAY_SELECTOR) === null && couldBeNamed(node, target, want));
+  return target.role === TargetRole.Text ? named.filter((node) => !named.some((other) => other !== node && node.contains(other))) : named;
+}
+
 /** Finds the first visible element for a step target: a testID string or a role and accessible name. */
 export function findTarget(target: StepTarget, vars: TourVars = {}): Element | null {
   if (typeof target === 'string') {
@@ -168,6 +190,6 @@ export function findTarget(target: StepTarget, vars: TourVars = {}): Element | n
   }
   const root = target.within !== undefined ? document.querySelector(target.within) : document.body;
   if (root === null) return null;
-  const want = typeof target.name === 'string' ? substitute(target.name, vars) : target.name;
+  const want = wantedName(target, vars);
   return target.role === TargetRole.Text ? findText(root, want) : findByRole(root, target, want);
 }

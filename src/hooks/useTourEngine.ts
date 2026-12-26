@@ -39,7 +39,7 @@ export function useTourEngine(options: TourEngineOptions): TourContextValue {
   const { active, paused } = controls;
   const { features, timing } = options;
   const autoPaused = paused && active?.mode === TourMode.Auto;
-  const runner = useStepRunner({ ...options, active, onSkip: controls.skipOptional, isCurrent, held: features.pauseButtonEnabled && autoPaused, marksTarget: features.markBeforePressEnabled });
+  const runner = useStepRunner({ ...options, active, onSkip: controls.skipOptional, isCurrent, held: features.pauseButtonEnabled && autoPaused });
   const { phase } = runner.view;
   const step = stepOf(options.tours, active);
   const userActs = waitsForUser(step);

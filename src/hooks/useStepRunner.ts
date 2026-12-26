@@ -5,14 +5,14 @@ import { ACTED_VIEW, applyOutcome, cursorMover, IDLE_VIEW, LOADING_VIEW, skipsIn
 import { waitWhile } from '../dom/waitForTarget';
 import { waitsForUser } from '../engine/waitsForUser';
 import { runStep } from '../engine/runStep';
-import type { StepRules } from '../engine/guardedAct';
+import type { StepRules } from '../engine/actRules';
 import { hasActed, markActed } from '../engine/tourSession';
 import { writePolicyOf } from '../dom/forbidden';
 import { browserFetch } from '../dom/upload';
 import { StepPhase } from '../enums/StepPhase';
 import { TourMode } from '../enums/TourMode';
 import { STALL_SLACK_MS } from '../constants';
-import type { ActiveTour, Point, StepView, Tour, TourStep, TourTiming, TourVars } from '../types';
+import type { ActiveTour, Point, StepView, Tour, TourFeatures, TourStep, TourTiming, TourVars } from '../types';
 
 export interface StepRunnerOptions {
   tours: readonly Tour[];
@@ -25,7 +25,7 @@ export interface StepRunnerOptions {
   testTenant: boolean;
   held: boolean;
   isCurrent: (candidate: ActiveTour) => boolean;
-  marksTarget: boolean;
+  features: TourFeatures;
   onSkip: () => void;
 }
 
@@ -41,10 +41,13 @@ function stallMsOf(step: TourStep, timing: TourTiming): number {
   return 2 * (step.wait ?? timing.waitMs) + timing.cursorMs + timing.typeMs * (step.value?.length ?? 0) + STALL_SLACK_MS;
 }
 
-function rulesOf({ tours, allowWrites, testTenant }: StepRunnerOptions, active: ActiveTour): StepRules | null {
+function rulesOf({ tours, allowWrites, testTenant, features }: StepRunnerOptions, active: ActiveTour): StepRules | null {
   const tour = tourOf(tours, active);
   const step = stepOf(tours, active);
-  return tour === null || step === null ? null : { step, writePolicy: writePolicyOf(tour, allowWrites, testTenant), waitingSteps: tour.steps.filter(waitsForUser) };
+  if (tour === null || step === null) return null;
+  const waitingSteps = tour.steps.filter(waitsForUser);
+  const strict = waitingSteps.length > 0 || Object.values(features).some((enabled) => enabled);
+  return { step, writePolicy: writePolicyOf(tour, allowWrites, testTenant), waitingSteps, strict };
 }
 
 export function useStepRunner(options: StepRunnerOptions): StepRunner {
@@ -110,7 +113,7 @@ export function useStepRunner(options: StepRunnerOptions): StepRunner {
       moveCursor: cursorMover(latest.timing.cursorMs, setCursor, setRipple, mayGoOn),
       onActed: () => markActed(active),
       onTarget: (node) => {
-        if (cancelled || active.mode !== TourMode.Auto || !latest.marksTarget) return;
+        if (cancelled || active.mode !== TourMode.Auto || !latest.features.markBeforePressEnabled) return;
         nodeRef.current = node;
         setView({ phase: StepPhase.Loading, rect: rectOf(node), refusedName: '' });
       },

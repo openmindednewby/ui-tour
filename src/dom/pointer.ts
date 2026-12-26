@@ -1,5 +1,4 @@
 import type { Point, TargetRect } from '../types';
-import { clickTarget } from './clickTarget';
 import { sleep } from './waitForTarget';
 
 export function rectOf(node: Element): TargetRect {
@@ -27,22 +26,20 @@ function pointerEvent(type: string, init: PointerEventInit): MouseEvent {
   return typeof window.PointerEvent === 'function' ? new window.PointerEvent(type, init) : new MouseEvent(type, init);
 }
 
-export function dispatchClick(target: Element, point: Point): void {
-  if (isTextField(target)) {
-    target.focus();
-    return;
-  }
-  const node = clickTarget(target, point);
+/** Sends the events of one click, asking `mayGoOn` before each; false when it said no. */
+export function dispatchClick(node: Element, point: Point, mayGoOn: () => boolean = () => true): boolean {
   if (isTextField(node)) {
     node.focus();
-    return;
+    return true;
   }
   const init: PointerEventInit = { bubbles: true, cancelable: true, view: window, clientX: point.x, clientY: point.y, button: 0, pointerId: 1, pointerType: 'mouse', isPrimary: true };
-  node.dispatchEvent(pointerEvent('pointerdown', init));
-  node.dispatchEvent(new MouseEvent('mousedown', init));
-  node.dispatchEvent(pointerEvent('pointerup', init));
-  node.dispatchEvent(new MouseEvent('mouseup', init));
-  node.dispatchEvent(new MouseEvent('click', init));
+  const events = [pointerEvent('pointerdown', init), new MouseEvent('mousedown', init), pointerEvent('pointerup', init), new MouseEvent('mouseup', init), new MouseEvent('click', init)];
+  return events.every((event) => {
+    if (!node.isConnected) return true;
+    if (!mayGoOn()) return false;
+    node.dispatchEvent(event);
+    return true;
+  });
 }
 
 function setNativeValue(node: HTMLInputElement | HTMLTextAreaElement, value: string): void {
@@ -53,13 +50,16 @@ function setNativeValue(node: HTMLInputElement | HTMLTextAreaElement, value: str
   node.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
-export async function typeValue(node: Element, value: string, typeMs: number, isCancelled: () => boolean): Promise<void> {
-  if (!isTextField(node) || isCancelled()) return;
+/** Types `value` letter by letter, asking `mayGoOn` before each; false when it said no. */
+export async function typeValue(node: Element, value: string, typeMs: number, mayGoOn: () => boolean): Promise<boolean> {
+  if (!isTextField(node)) return true;
+  if (!mayGoOn()) return false;
   node.focus();
   setNativeValue(node, '');
   for (let length = 1; length <= value.length; length += 1) {
-    if (isCancelled()) return;
+    if (!mayGoOn()) return false;
     setNativeValue(node, value.slice(0, length));
     await sleep(typeMs);
   }
+  return true;
 }
