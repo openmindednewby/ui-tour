@@ -8,7 +8,8 @@ import type { TourContextValue } from '../context/TourContext';
 import { StepAction } from '../enums/StepAction';
 import { TargetRole } from '../enums/TargetRole';
 import type { TourMode } from '../enums/TourMode';
-import type { Tour, TourEvent, TourRun, TourTheme, TourTiming, TourUser, TourVars } from '../types';
+import type { TourLabels } from '../labels';
+import type { Tour, TourEvent, TourFeatures, TourRun, TourTheme, TourTiming, TourUser, TourVars } from '../types';
 
 export const testTheme: TourTheme = {
   accent: 'darkorange',
@@ -71,6 +72,9 @@ export interface HarnessOptions {
   tours?: Tour[];
   vars?: TourVars;
   modes?: readonly TourMode[];
+  features?: Partial<TourFeatures>;
+  timing?: Partial<TourTiming>;
+  labels?: Partial<TourLabels>;
 }
 
 export interface Harness {
@@ -112,7 +116,9 @@ export function renderTour(options: HarnessOptions = {}): Harness {
       navigate={options.navigate ?? ignoreRoute}
       getPathname={rootPath}
       theme={testTheme}
-      timing={fastTiming}
+      features={options.features}
+      labels={options.labels}
+      timing={{ ...fastTiming, ...options.timing }}
       onEvent={options.onEvent}
       onRunResult={options.onRunResult}
       user={options.user ?? null}

@@ -4,7 +4,7 @@ import type { TourContextValue } from '../context/TourContext';
 import { stepOf } from '../engine/stepEffects';
 import { defaultTourLabels } from '../labels';
 import type { TourLabels } from '../labels';
-import type { Tour, TourEvent, TourRun, TourTheme, TourTiming, TourUser, TourVars } from '../types';
+import type { Tour, TourEvent, TourFeatures, TourRun, TourTheme, TourTiming, TourUser, TourVars } from '../types';
 import { showClickPending } from './showClickPending';
 import { useGuideAwait } from './useGuideAwait';
 import { useAutoAdvance, useRectTracking, useTourKeys } from './useStepListeners';
@@ -26,6 +26,7 @@ export interface TourEngineOptions {
   theme: TourTheme;
   labels?: Partial<TourLabels>;
   modes: readonly TourMode[];
+  features: TourFeatures;
 }
 
 export function useTourEngine(options: TourEngineOptions): TourContextValue {
@@ -46,6 +47,8 @@ export function useTourEngine(options: TourEngineOptions): TourContextValue {
     theme: options.theme,
     labels,
     modes: options.modes,
+    features: options.features,
+    waitingForUser: false,
     user: options.user,
     vars: options.vars,
     view: runner.view,

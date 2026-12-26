@@ -1,14 +1,14 @@
 import { useMemo } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import { Platform } from 'react-native';
-import { ALL_TOUR_MODES, DEFAULT_TIMING } from '../constants';
+import { ALL_TOUR_MODES, DEFAULT_TIMING, NO_FEATURES } from '../constants';
 import { TourContext } from '../context/TourContext';
 import type { TourMode } from '../enums/TourMode';
 import { inertTour } from '../engine/inertTour';
 import { runStateAttribute } from '../engine/tourRun';
 import { useTourEngine } from '../hooks/useTourEngine';
 import type { TourLabels } from '../labels';
-import type { Tour, TourEvent, TourRun, TourTheme, TourTiming, TourUser, TourVars } from '../types';
+import type { Tour, TourEvent, TourFeatures, TourRun, TourTheme, TourTiming, TourUser, TourVars } from '../types';
 import { TourOverlay } from './TourOverlay';
 
 export interface TourProviderProps {
@@ -25,6 +25,7 @@ export interface TourProviderProps {
   timing?: Partial<TourTiming>;
   getPathname?: () => string;
   modes?: readonly TourMode[];
+  features?: Partial<TourFeatures>;
   children?: ReactNode;
 }
 
@@ -36,6 +37,7 @@ function currentPathname(): string {
 
 function WebTourProvider(props: TourProviderProps): ReactElement {
   const timing = useMemo(() => ({ ...DEFAULT_TIMING, ...props.timing }), [props.timing]);
+  const features = useMemo(() => ({ ...NO_FEATURES, ...props.features }), [props.features]);
   const value = useTourEngine({
     tours: props.tours,
     navigate: props.navigate,
@@ -50,6 +52,7 @@ function WebTourProvider(props: TourProviderProps): ReactElement {
     theme: props.theme,
     labels: props.labels,
     modes: props.modes ?? ALL_TOUR_MODES,
+    features,
   });
   return (
     <TourContext.Provider value={value}>

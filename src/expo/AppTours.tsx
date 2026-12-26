@@ -2,7 +2,7 @@ import { useCallback, useMemo } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import { useRouter } from 'expo-router';
 import { FirstRunOffer, TourPicker, TourProvider } from '@dloizides/ui-tour';
-import type { Tour, TourEvent, TourMode, TourTiming, TourUser, TourVars } from '@dloizides/ui-tour';
+import type { Tour, TourEvent, TourFeatures, TourMode, TourTiming, TourUser, TourVars } from '@dloizides/ui-tour';
 import { AppToursContext } from './AppToursContext';
 import type { AppToursValue } from './AppToursContext';
 import { buildTourLabels, DEFAULT_LABEL_PREFIX, defaultAppTourLabels, localizeTours, translateOr } from './labels';
@@ -24,6 +24,7 @@ export interface AppToursProps {
   allowWrites?: boolean;
   testTenant?: boolean;
   modes?: readonly TourMode[];
+  features?: Partial<TourFeatures>;
   offerBottomInset?: number;
   onEvent?: (event: TourEvent) => void;
   children?: ReactNode;
@@ -47,7 +48,7 @@ export function AppTours(props: AppToursProps): ReactElement {
   }), [translate, prefix]);
   return (
     <AppToursContext.Provider value={appValue}>
-      <TourProvider tours={tours} navigate={navigate} theme={theme} labels={labels} user={props.user} vars={props.vars} timing={props.timing} allowWrites={props.allowWrites} testTenant={props.testTenant} modes={props.modes} onEvent={onEvent}>
+      <TourProvider tours={tours} navigate={navigate} theme={theme} labels={labels} user={props.user} vars={props.vars} timing={props.timing} allowWrites={props.allowWrites} testTenant={props.testTenant} modes={props.modes} features={props.features} onEvent={onEvent}>
         {props.children}
         <TourPicker />
         <FirstRunOffer bottomInset={props.offerBottomInset} />

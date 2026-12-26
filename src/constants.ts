@@ -1,5 +1,5 @@
 import { TourMode } from './enums/TourMode';
-import type { TourTiming } from './types';
+import type { TourFeatures, TourTiming } from './types';
 
 export const ALL_TOUR_MODES: readonly TourMode[] = [TourMode.Guide, TourMode.Show, TourMode.Auto];
 
@@ -9,6 +9,12 @@ export const DEFAULT_TIMING: TourTiming = {
   cursorMs: 800,
   typeMs: 45,
   guideAdvanceMs: 600,
+};
+
+export const NO_FEATURES: TourFeatures = {
+  pauseButtonEnabled: false,
+  fieldKeysEnabled: false,
+  markBeforePressEnabled: false,
 };
 
 export const RIPPLE_MS = 700;

@@ -14,6 +14,10 @@ export interface Position {
   top: number;
 }
 
+export interface CaptionSpot extends Position {
+  maxHeight?: number;
+}
+
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(value, max));
 }

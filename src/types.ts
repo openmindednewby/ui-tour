@@ -28,6 +28,8 @@ export interface TourStep {
   cleanup?: boolean;
   /** Opt-in: this select changes no data (a filter, a sort), so it may run in a tour that writes nothing. */
   readSafe?: boolean;
+  /** Opt-in: the tour never acts on this step in any mode; it goes on once the person has done it. */
+  waitForUser?: boolean;
 }
 
 export interface Tour {
@@ -109,4 +111,15 @@ export interface StepView {
   phase: StepPhase;
   rect: TargetRect | null;
   refusedName: string;
+  captionRect?: TargetRect | null;
+}
+
+/** Opt-in tour behaviour; every feature is off by default. */
+export interface TourFeatures {
+  /** Pause/Continue button on the Auto caption; pausing also holds a press that is still to come. */
+  pauseButtonEnabled: boolean;
+  /** Space, the arrow keys and Escape stay with a text field that has the focus. */
+  fieldKeysEnabled: boolean;
+  /** Auto rings the target before it presses, and the caption stays off the target. */
+  markBeforePressEnabled: boolean;
 }

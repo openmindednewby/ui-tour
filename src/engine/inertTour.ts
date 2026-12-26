@@ -1,4 +1,4 @@
-import { ALL_TOUR_MODES } from '../constants';
+import { ALL_TOUR_MODES, NO_FEATURES } from '../constants';
 import type { TourMode } from '../enums/TourMode';
 import type { TourContextValue } from '../context/TourContext';
 import { defaultTourLabels } from '../labels';
@@ -33,6 +33,8 @@ export function inertTour(tours: readonly Tour[], theme: TourTheme, labels?: Par
     cursor: null,
     ripple: null,
     awaitingAction: false,
+    features: NO_FEATURES,
+    waitingForUser: false,
     run: IDLE_RUN,
   };
 }
