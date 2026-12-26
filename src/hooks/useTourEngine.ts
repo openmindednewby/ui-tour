@@ -50,7 +50,7 @@ export function useTourEngine(options: TourEngineOptions): TourContextValue {
   const autoBlocks = features.pauseButtonEnabled || features.markBeforePressEnabled;
   const userStepLoads = userActs && phase === StepPhase.Loading;
   const awaitingAction = waitingForUser || userStepLoads || guideAwaits || showClickPending(active, phase, action, autoBlocks);
-  useTourKeys(controls, { nextBlocked: awaitingAction, fieldKeys: features.fieldKeysEnabled || userActs, buttonSpace: features.pauseButtonEnabled, isPersonsTarget: (node) => userActs && isInTarget(node) });
+  useTourKeys(controls, { nextBlocked: awaitingAction, fieldKeys: features.fieldKeysEnabled || userActs, isPersonsTarget: (node) => userActs && isInTarget(node) });
   useRunWatch(active, phase, tracker);
   useAutoAdvance(userActs ? null : active, phase, paused, timing.autoMs, controls.next);
   useRectTracking(phase, runner.refreshRect);

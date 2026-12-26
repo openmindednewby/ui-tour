@@ -118,7 +118,7 @@ export interface StepView {
 export interface TourFeatures {
   /** Pause/Continue button on the Auto caption; pausing also holds a press that is still to come. */
   pauseButtonEnabled: boolean;
-  /** Space, the arrow keys and Escape stay with a text field that has the focus. */
+  /** Escape stays with a focused text field, and so do all keys in a field the tour itself typed into. */
   fieldKeysEnabled: boolean;
   /** Auto rings the target before it presses, and the caption stays off the target. */
   markBeforePressEnabled: boolean;

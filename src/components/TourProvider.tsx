@@ -6,6 +6,7 @@ import { TourContext } from '../context/TourContext';
 import type { TourMode } from '../enums/TourMode';
 import { inertTour } from '../engine/inertTour';
 import { runStateAttribute } from '../engine/tourRun';
+import { useModalFocus } from '../hooks/useModalFocus';
 import { useTourEngine } from '../hooks/useTourEngine';
 import type { TourLabels } from '../labels';
 import type { Tour, TourEvent, TourFeatures, TourRun, TourTheme, TourTiming, TourUser, TourVars } from '../types';
@@ -54,6 +55,7 @@ function WebTourProvider(props: TourProviderProps): ReactElement {
     modes: props.modes ?? ALL_TOUR_MODES,
     features,
   });
+  useModalFocus(value.active !== null && !value.pickerOpen);
   return (
     <TourContext.Provider value={value}>
       {props.children}

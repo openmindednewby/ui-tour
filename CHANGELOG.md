@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.23.0
+
+Keyboard use during a tour, in every app and without a flag (README, "Keyboard"):
+
+- While the app has a modal dialog open, Tab and Shift+Tab include the caption: dialog, caption, dialog. Before, the dialog's focus trap kept a person with only a keyboard away from Pause, Next and End. The trap still guards the rest of the page, and the dialog does not close itself when the focus goes to the caption.
+- Space goes to the focused control. Before, Space on a focused button, checkbox or link paused an Auto tour and the control did nothing. This also holds for the caption's own buttons and the tour list.
+- The left and right arrows go to a focused field, slider, radio button, tab, list or menu instead of stepping the tour, and Escape goes to an open modal dialog or menu instead of ending the tour. On the caption, Escape still ends the tour, and no longer closes a React Native web `Modal` as well.
+- A text field the person went to keeps Space and the arrows without `fieldKeysEnabled`. In a field the tour itself typed into, Space still pauses until the person clicks or types there.
+- Waiting steps are unchanged: moving the focus to the caption is not an act on the target, except that a person's typed text counts as finished when they leave the field, as before.
+- Story `AutoTourDialog.showcase.tsx`.
+
 ## 1.22.0
 
 New parts are opt-in. The rules listed under "Changed for every app" apply without any flag.
