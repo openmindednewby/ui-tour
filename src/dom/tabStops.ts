@@ -48,6 +48,27 @@ export function isInCaption(node: EventTarget | null): boolean {
   return node instanceof Element && node.closest(CAPTION) !== null;
 }
 
+export function isInTour(node: EventTarget | null): boolean {
+  return node instanceof Element && node.closest(TOUR_OVERLAY) !== null;
+}
+
+function hasNativeModal(): boolean {
+  const knowsModal = typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('selector(:modal)');
+  return knowsModal && document.querySelector('dialog:modal') !== null;
+}
+
+/** True when the page keeps the focus away from the caption: it is inert, or a native modal dialog is open. */
+export function isCaptionBlocked(): boolean {
+  const caption = document.querySelector(CAPTION);
+  return caption !== null && (caption.closest('[inert]') !== null || hasNativeModal());
+}
+
+/** True when a person with the keyboard is on a button of the caption. */
+export function isKeyboardOnCaption(): boolean {
+  const focused = document.activeElement;
+  return isInCaption(focused) && focused?.matches(':focus-visible') === true;
+}
+
 /** The app's modal dialog around `node`; the tour's own list does not count. */
 export function modalAround(node: EventTarget | null): Element | null {
   const modal = node instanceof Element ? node.closest(MODAL) : null;

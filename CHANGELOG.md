@@ -8,6 +8,10 @@ Keyboard use during a tour, in every app and without a flag (README, "Keyboard")
 - Space goes to the focused control. Before, Space on a focused button, checkbox or link paused an Auto tour and the control did nothing. This also holds for the caption's own buttons and the tour list.
 - The left and right arrows go to a focused field, slider, radio button, tab, list or menu instead of stepping the tour, and Escape goes to an open modal dialog or menu instead of ending the tour. On the caption, Escape still ends the tour, and no longer closes a React Native web `Modal` as well.
 - A text field the person went to keeps Space and the arrows without `fieldKeysEnabled`. In a field the tour itself typed into, Space still pauses until the person clicks or types there.
+- The dialog control a person leaves for the caption hears its `blur` late: when the focus is back in the dialog, or right before the next click, pick, typing or upload of the tour or the next press of the person. A field that saves on blur has saved by then. The `blur` names the control used next, so the dialog does not take it as being left.
+- While a person has the keyboard on a caption button, the tour types into a field without moving the focus there; the field gets a `blur` when the typing is done.
+- "Space pauses" on the caption is hidden while a control that uses Space has the focus.
+- When the page keeps the focus away from the caption (`inert`, or a `<dialog>` opened with `showModal()`), Escape ends the tour from anywhere.
 - Waiting steps are unchanged: moving the focus to the caption is not an act on the target, except that a person's typed text counts as finished when they leave the field, as before.
 - Story `AutoTourDialog.showcase.tsx`.
 

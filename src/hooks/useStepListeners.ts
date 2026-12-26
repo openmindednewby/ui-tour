@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { isPersonEvent } from '../dom/isPersonEvent';
 import { isTextEntry, keyTargetOf, usesKey } from '../dom/keyTargets';
+import { isCaptionBlocked } from '../dom/tabStops';
 import { isFocusedByTour, releaseTourFocus } from '../dom/tourFocus';
 import { StepPhase } from '../enums/StepPhase';
 import { TourMode } from '../enums/TourMode';
@@ -18,6 +19,7 @@ export interface KeyRules {
 function belongsToPage({ key }: KeyboardEvent, target: EventTarget | null, rules: KeyRules, pickerOpen: boolean): boolean {
   if (!SHORTCUTS.has(key)) return false;
   if (pickerOpen) return key === ' ' && usesKey(target, key);
+  if (key === 'Escape' && isCaptionBlocked()) return false;
   if (rules.isPersonsTarget(target) || (rules.fieldKeys && isTextEntry(target))) return true;
   return !isFocusedByTour(target) && usesKey(target, key);
 }

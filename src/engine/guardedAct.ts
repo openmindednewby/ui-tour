@@ -1,3 +1,4 @@
+import { tellLeftControl } from '../dom/leftControl';
 import { isCovered, landingOf } from '../dom/landing';
 import { namesOf, withoutCount } from '../dom/names';
 import { centreOf, dispatchClick, isPointIn } from '../dom/pointer';
@@ -46,6 +47,11 @@ export async function waitUntilUncovered(context: StepRunContext, node: Element,
   }
 }
 
+/** Lets a dialog field the person left for the caption save first, and the page draw the result. */
+export async function settleLeftControl(context: StepRunContext, next: Element): Promise<void> {
+  if (!context.isCancelled() && tellLeftControl(next)) await sleep(0);
+}
+
 async function liveTarget(context: StepRunContext, node: Element): Promise<Element | null> {
   if (node.isConnected) return node;
   return waitForTarget(context.step.target, context.vars, context.step.wait ?? context.timing.waitMs, context.isCancelled);
@@ -58,6 +64,7 @@ export async function guardedAct(context: StepRunContext, node: Element, { prepa
   const names = namesOf(node);
   await prepare();
   if (pressAt !== undefined) await waitUntilUncovered(context, node, pressAt);
+  await settleLeftControl(context, node);
   const live = await liveTarget(context, node);
   if (context.isCancelled()) return { kind: StepOutcomeKind.Cancelled };
   if (live === null) return { kind: StepOutcomeKind.Missing };
