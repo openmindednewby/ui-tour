@@ -52,6 +52,7 @@ const CARD = '<div data-testid="target" id="card" aria-label="Order card">Order 
 describe('runStep on a target with another control at the click point', () => {
   afterEach(() => {
     Reflect.deleteProperty(document, 'elementFromPoint');
+    Reflect.deleteProperty(document, 'elementsFromPoint');
   });
 
   it('with a Send button in the centre, presses a free spot of the target instead', async () => {
@@ -66,6 +67,27 @@ describe('runStep on a target with another control at the click point', () => {
   it('with a Send button over the whole target, refuses', async () => {
     const clicked = mount(CARD);
     hitEverywhere('icon');
+
+    const outcome = await runStep(contextFor(clickStep));
+
+    expect(outcome).toMatchObject({ kind: StepOutcomeKind.Refused, name: 'Send' });
+    expect(clicked).toEqual([]);
+  });
+
+  it('with a Send button in the centre and something else on top of the rest, refuses', async () => {
+    const clicked = mount(`${CARD}<div id="toast">Saved</div>`);
+    hitOnlyInCentre('icon', 'toast');
+
+    const outcome = await runStep(contextFor(clickStep));
+
+    expect(outcome).toMatchObject({ kind: StepOutcomeKind.Refused, name: 'Send' });
+    expect(clicked).toEqual([]);
+  });
+
+  it('with the tour caption on top of a Send button, looks under the caption and refuses', async () => {
+    const clicked = mount(`${CARD}<div data-tour-overlay=""><div id="caption">Step 1</div></div>`);
+    hitEverywhere('caption');
+    document.elementsFromPoint = () => ['caption', 'icon', 'send', 'card'].flatMap((id) => document.getElementById(id) ?? []);
 
     const outcome = await runStep(contextFor(clickStep));
 

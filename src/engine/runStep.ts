@@ -2,15 +2,16 @@ import { StepAction } from '../enums/StepAction';
 import { StepOutcomeKind } from '../enums/StepOutcomeKind';
 import { TourMode } from '../enums/TourMode';
 import { fetchUpload, fileInputOf, putFile } from '../dom/upload';
-import { chooseOption, selectOf } from '../dom/select';
+import { chooseOption, optionOf, selectOf } from '../dom/select';
 import { chooseMenuOption } from '../dom/menuSelect';
 import type { WritePolicy } from '../enums/WritePolicy';
 import type { FileFetcher } from '../dom/upload';
 import { centreOf, dispatchClick, isPointIn, typeValue } from '../dom/pointer';
+import { pressSpotOf } from '../dom/pressSpot';
 import { substitute } from '../dom/text';
 import { waitForTarget } from '../dom/waitForTarget';
 import { bringIntoView } from '../dom/scrollPane';
-import { guardedAct } from './guardedAct';
+import { guardedAct, mayAct, mayPick, mayPress, refused } from './guardedAct';
 import type { StepRules } from './guardedAct';
 import { waitsForUser } from './waitsForUser';
 import type { Point, TourStep, TourTiming, TourVars } from '../types';
@@ -61,15 +62,43 @@ function upload(context: StepRunContext, node: Element): Promise<StepOutcome> {
   });
 }
 
+function pressOrBlock(context: StepRunContext, node: Element, preferred: Point): Element | null {
+  const { point, blocked } = pressSpotOf(node, preferred, (control) => mayPress(context, control));
+  if (point === null) return blocked ?? node;
+  context.onActed?.();
+  dispatchClick(node, point);
+  return null;
+}
+
+async function pickInMenu(context: StepRunContext, live: Element, wanted: string): Promise<StepOutcome> {
+  const blocks: Element[] = [];
+  const press = (control: Element): boolean => {
+    const allowed = mayAct(context, live) && mayPick(context, control, wanted);
+    const blocked = allowed ? pressOrBlock(context, control, centreOf(control)) : control;
+    if (blocked !== null) blocks.push(blocked);
+    return blocked === null;
+  };
+  const picked = await chooseMenuOption(live, { wanted, waitMs: context.timing.waitMs, isCancelled: context.isCancelled, press });
+  if (blocks[0] !== undefined) return refused(blocks[0]);
+  return picked ? ready(live, true) : MISSING;
+}
+
+function pickInSelect(context: StepRunContext, live: Element, control: HTMLSelectElement, wanted: string): StepOutcome {
+  const option = optionOf(control, wanted);
+  if (option === null) return MISSING;
+  if (!mayPick(context, option, wanted)) return refused(option);
+  context.onActed?.();
+  chooseOption(control, wanted);
+  return ready(live, true);
+}
+
 function select(context: StepRunContext, node: Element): Promise<StepOutcome> {
   const wanted = substitute(context.step.value ?? '', context.vars);
   return guardedAct(context, node, {
     prepare: () => context.moveCursor(centreOf(node)),
-    act: async (live) => {
-      context.onActed?.();
+    act: (live) => {
       const control = selectOf(live);
-      const chosen = control === null ? await chooseMenuOption(live, wanted, context.timing.waitMs, context.isCancelled) : chooseOption(control, wanted);
-      return chosen ? ready(live, true) : MISSING;
+      return control === null ? pickInMenu(context, live, wanted) : pickInSelect(context, live, control, wanted);
     },
   });
 }
@@ -90,9 +119,8 @@ function click(context: StepRunContext, node: Element): Promise<StepOutcome> {
   return guardedAct(context, node, {
     prepare: () => context.moveCursor(point),
     act: (live) => {
-      context.onActed?.();
-      dispatchClick(live, isPointIn(live, point) ? point : centreOf(live));
-      return ready(live, true);
+      const blocked = pressOrBlock(context, live, isPointIn(live, point) ? point : centreOf(live));
+      return blocked === null ? ready(live, true) : refused(blocked);
     },
   });
 }

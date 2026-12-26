@@ -3,6 +3,7 @@ import type { MutableRefObject } from 'react';
 import { rectOf } from '../dom/pointer';
 import { ACTED_VIEW, applyOutcome, cursorMover, IDLE_VIEW, LOADING_VIEW, skipsInAuto, stepOf, tourOf } from '../engine/stepEffects';
 import { waitWhile } from '../dom/waitForTarget';
+import { waitsForUser } from '../engine/waitsForUser';
 import { runStep } from '../engine/runStep';
 import type { StepRules } from '../engine/guardedAct';
 import { hasActed, markActed } from '../engine/tourSession';
@@ -43,7 +44,7 @@ function stallMsOf(step: TourStep, timing: TourTiming): number {
 function rulesOf({ tours, allowWrites, testTenant }: StepRunnerOptions, active: ActiveTour): StepRules | null {
   const tour = tourOf(tours, active);
   const step = stepOf(tours, active);
-  return tour === null || step === null ? null : { step, writePolicy: writePolicyOf(tour, allowWrites, testTenant) };
+  return tour === null || step === null ? null : { step, writePolicy: writePolicyOf(tour, allowWrites, testTenant), waitingSteps: tour.steps.filter(waitsForUser) };
 }
 
 export function useStepRunner(options: StepRunnerOptions): StepRunner {

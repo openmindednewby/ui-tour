@@ -58,7 +58,7 @@ describe('chooseMenuOption', () => {
     jumpWallClock();
     appendLater('<div role="option">Open</div>');
 
-    const chosen = await chooseMenuOption(document.getElementById('trigger') as Element, 'Open', WAIT_MS, never);
+    const chosen = await chooseMenuOption(document.getElementById('trigger') as Element, { wanted: 'Open', waitMs: WAIT_MS, isCancelled: never, press: () => true });
 
     expect(chosen).toBe(true);
   });
@@ -66,7 +66,7 @@ describe('chooseMenuOption', () => {
   it('with an option that never appears, returns false once the wait has passed', async () => {
     document.body.innerHTML = '<button id="trigger" aria-haspopup="listbox">Status</button>';
 
-    const chosen = await chooseMenuOption(document.getElementById('trigger') as Element, 'Open', SHORT_WAIT_MS, never);
+    const chosen = await chooseMenuOption(document.getElementById('trigger') as Element, { wanted: 'Open', waitMs: SHORT_WAIT_MS, isCancelled: never, press: () => true });
 
     expect(chosen).toBe(false);
   });

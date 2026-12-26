@@ -1,7 +1,8 @@
-import { isToggleControl } from '../dom/clickTarget';
+import { isCheckable, isToggleControl } from '../dom/clickTarget';
 import { isForbiddenWrite } from '../dom/forbidden';
-import { accessibleName, fieldLabel, substitute } from '../dom/text';
+import { accessibleName, controlName, escapeQuotes, fieldLabel, matchesName, normalise, substitute, withoutCount } from '../dom/text';
 import { waitForTarget } from '../dom/waitForTarget';
+import { TargetRole } from '../enums/TargetRole';
 import { StepAction } from '../enums/StepAction';
 import { StepOutcomeKind } from '../enums/StepOutcomeKind';
 import { WritePolicy } from '../enums/WritePolicy';
@@ -12,6 +13,7 @@ import { waitsForUser } from './waitsForUser';
 export interface StepRules {
   step: TourStep;
   writePolicy: WritePolicy;
+  waitingSteps?: readonly TourStep[];
 }
 
 export interface GuardedAct {
@@ -19,8 +21,8 @@ export interface GuardedAct {
   act: (live: Element) => StepOutcome | Promise<StepOutcome>;
 }
 
-function refused(node: Element): StepOutcome {
-  return { kind: StepOutcomeKind.Refused, node, name: accessibleName(node) };
+export function refused(node: Element): StepOutcome {
+  return { kind: StepOutcomeKind.Refused, node, name: controlName(node) };
 }
 
 function targetKey(target: StepTarget): string {
@@ -33,7 +35,7 @@ function isSameStep(a: TourStep, b: TourStep): boolean {
 }
 
 function nameOf(node: Element): string {
-  return `${accessibleName(node)}|${fieldLabel(node)}`;
+  return `${withoutCount(accessibleName(node))}|${withoutCount(fieldLabel(node))}`;
 }
 
 function maySelect(context: StepRunContext, { step, writePolicy }: StepRules, name: string): boolean {
@@ -42,8 +44,31 @@ function maySelect(context: StepRunContext, { step, writePolicy }: StepRules, na
   return step.readSafe === true && !isForbiddenWrite(name, writePolicy) && !isForbiddenWrite(wanted, writePolicy);
 }
 
-function mayAct(context: StepRunContext, node: Element): boolean {
-  const rules = context.currentRules === undefined ? { step: context.step, writePolicy: context.writePolicy } : context.currentRules();
+function rulesNow(context: StepRunContext): StepRules | null {
+  return context.currentRules === undefined ? { step: context.step, writePolicy: context.writePolicy } : context.currentRules();
+}
+
+function isTargetOf(context: StepRunContext, control: Element, { target }: TourStep): boolean {
+  if (typeof target === 'string') return control.closest(`[data-testid="${escapeQuotes(target)}"]`) !== null;
+  const want = typeof target.name === 'string' ? substitute(target.name, context.vars) : target.name;
+  return matchesName(controlName(control), want, target.role === TargetRole.Text ? false : target.exact);
+}
+
+/** True when a click may land on `control`, one that is not the step's own target. */
+export function mayPress(context: StepRunContext, control: Element): boolean {
+  const rules = rulesNow(context);
+  if (rules === null || rules.waitingSteps?.some((step) => isTargetOf(context, control, step)) === true) return false;
+  return isCheckable(control) || !isForbiddenWrite(controlName(control), rules.writePolicy, rules.step.cleanup === true);
+}
+
+/** True when the option may be picked: the step names it by its label, or the label is no forbidden write. */
+export function mayPick(context: StepRunContext, option: Element, wanted: string): boolean {
+  const isNamed = normalise(option.textContent).toLowerCase() === normalise(wanted).toLowerCase();
+  return isNamed || mayPress(context, option);
+}
+
+export function mayAct(context: StepRunContext, node: Element): boolean {
+  const rules = rulesNow(context);
   if (rules === null || waitsForUser(rules.step) || !isSameStep(rules.step, context.step)) return false;
   const name = accessibleName(node);
   if (rules.step.action === StepAction.Select) return maySelect(context, rules, name);
