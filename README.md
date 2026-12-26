@@ -147,6 +147,10 @@ import { TOURS } from '../tours';
 
 Every rule here is checked when the target is found and again right before the action, on the element that is on the page then and with the `allowWrites` and `testTenant` the app passes then. A target whose name has changed since is refused.
 
+- **Counts:** a count at the end of the name may change: a number in brackets, or up to three digits after a letter or a space, each with an optional `+`. "Orders" to "Orders (3)", "Inbox 2" to "Inbox 5" and "Inbox" to "Inbox7" go on. Every other change is refused, also "Order 1042" to "Order 1043" and "2 orders" to "3 orders". Do not name two different records by a short number only ("Order 12", "Order 13"): they count as the same name. The write rules look at the full name, so "Send (3)" is still a write.
+- **What the click lands on:** the control under the click point is checked too, inside or around the target. If it is a forbidden write, or the target of a `waitForUser` step in the same tour, the tour clicks a free spot of the target instead, or refuses when there is none.
+- **Options:** an option found by its test id or value is refused when its label is a forbidden write. An option the step names by its label follows the rule for the step.
+
 A click step whose target name starts with Save, Submit, Approve, Reject, Delete, Reset, Pay, Send or Publish is never performed. A plain "Save" is allowed only with `allowSave: true` on the tour and `allowWrites` on the provider. A tour with `recipe: true` and `allowWrites: true` (it builds data from scratch on a throwaway tenant) may also press a control named exactly Save, Save changes, Save draft, Submit, Send or Publish when the provider passes `allowWrites` (a name such as "Save and delete" is refused); Delete, Reset, Reject, Approve and Pay stay blocked. `allowWrites` on a tour without `recipe` is a validation error.
 
 ### Upload steps

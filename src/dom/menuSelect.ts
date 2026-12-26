@@ -1,6 +1,12 @@
-import { centreOf, dispatchClick } from './pointer';
 import { escapeQuotes, normalise } from './text';
 import { sleep } from './waitForTarget';
+
+export interface MenuPick {
+  wanted: string;
+  waitMs: number;
+  isCancelled: () => boolean;
+  press: (control: Element) => boolean;
+}
 
 const POLL_MS = 100;
 const MENU_OPTION_SELECTOR = '[role="option"],[role="menuitem"]';
@@ -17,7 +23,7 @@ function menuOptionOf(testID: string, wanted: string): Element | null {
   return Array.from(document.querySelectorAll(MENU_OPTION_SELECTOR)).find((option) => normalise(option.textContent).toLowerCase() === clean) ?? null;
 }
 
-async function waitForOption(testID: string, wanted: string, waitMs: number, isCancelled: () => boolean): Promise<Element | null> {
+async function waitForOption(testID: string, { wanted, waitMs, isCancelled }: MenuPick): Promise<Element | null> {
   const deadline = performance.now() + waitMs;
   for (;;) {
     const option = menuOptionOf(testID, wanted);
@@ -27,13 +33,10 @@ async function waitForOption(testID: string, wanted: string, waitMs: number, isC
   }
 }
 
-/** Opens a menu select and presses the option whose value or label is `wanted`; false when none appears. */
-export async function chooseMenuOption(node: Element, wanted: string, waitMs: number, isCancelled: () => boolean): Promise<boolean> {
+/** Opens a menu select and presses the wanted option; false when none appears or `press` refuses. */
+export async function chooseMenuOption(node: Element, pick: MenuPick): Promise<boolean> {
   const trigger = menuTriggerOf(node);
-  if (trigger === null) return false;
-  dispatchClick(trigger, centreOf(trigger));
-  const option = await waitForOption(node.getAttribute('data-testid') ?? '', wanted, waitMs, isCancelled);
-  if (option === null || isCancelled()) return false;
-  dispatchClick(option, centreOf(option));
-  return true;
+  if (trigger === null || !pick.press(trigger)) return false;
+  const option = await waitForOption(node.getAttribute('data-testid') ?? '', pick);
+  return option !== null && !pick.isCancelled() && pick.press(option);
 }

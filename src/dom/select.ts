@@ -11,6 +11,11 @@ function optionIndexOf(select: HTMLSelectElement, wanted: string): number {
   return Array.from(select.options).findIndex((option) => option.value === wanted || normalise(option.textContent).toLowerCase() === clean);
 }
 
+/** The option whose value or label equals `wanted`, else null. */
+export function optionOf(select: HTMLSelectElement, wanted: string): HTMLOptionElement | null {
+  return select.options[optionIndexOf(select, wanted)] ?? null;
+}
+
 /** Picks the option whose value or label equals `wanted` and fires input + change as a user pick would; false when no option matches. */
 export function chooseOption(select: HTMLSelectElement, wanted: string): boolean {
   const index = optionIndexOf(select, wanted);

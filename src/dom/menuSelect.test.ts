@@ -1,6 +1,16 @@
 import { chooseMenuOption } from './menuSelect';
+import type { MenuPick } from './menuSelect';
+import { centreOf, dispatchClick } from './pointer';
 
 const WAIT_MS = 300;
+
+function pickOf(wanted: string): MenuPick {
+  const press = (control: Element): boolean => {
+    dispatchClick(control, centreOf(control));
+    return true;
+  };
+  return { wanted, waitMs: WAIT_MS, isCancelled: () => false, press };
+}
 
 function mountMenuSelect(): jest.Mock {
   document.body.innerHTML = '<div data-testid="doc"><div role="button" aria-haspopup="listbox" data-testid="doc-trigger">Passport</div></div><div id="portal"></div>';
@@ -17,7 +27,7 @@ describe('chooseMenuOption', () => {
   it('with a wrapper around a menu trigger and an option value, opens the menu and presses that option', async () => {
     const picked = mountMenuSelect();
 
-    const chosen = await chooseMenuOption(document.querySelector('[data-testid="doc"]') as Element, 'identity_card', WAIT_MS, () => false);
+    const chosen = await chooseMenuOption(document.querySelector('[data-testid="doc"]') as Element, pickOf('identity_card'));
 
     expect([chosen, picked.mock.calls]).toEqual([true, [['doc-option-identity_card']]]);
   });
@@ -25,7 +35,7 @@ describe('chooseMenuOption', () => {
   it('with an option label, presses the option that shows it', async () => {
     const picked = mountMenuSelect();
 
-    const chosen = await chooseMenuOption(document.querySelector('[data-testid="doc"]') as Element, 'ID card', WAIT_MS, () => false);
+    const chosen = await chooseMenuOption(document.querySelector('[data-testid="doc"]') as Element, pickOf('ID card'));
 
     expect([chosen, picked.mock.calls]).toEqual([true, [['doc-option-identity_card']]]);
   });
@@ -33,7 +43,7 @@ describe('chooseMenuOption', () => {
   it('with a value no option carries, returns false and presses nothing', async () => {
     const picked = mountMenuSelect();
 
-    const chosen = await chooseMenuOption(document.querySelector('[data-testid="doc"]') as Element, 'driving_licence', WAIT_MS, () => false);
+    const chosen = await chooseMenuOption(document.querySelector('[data-testid="doc"]') as Element, pickOf('driving_licence'));
 
     expect([chosen, picked.mock.calls.length]).toEqual([false, 0]);
   });
@@ -41,7 +51,7 @@ describe('chooseMenuOption', () => {
   it('with a target that has no menu trigger, returns false', async () => {
     document.body.innerHTML = '<div data-testid="doc"><span>Passport</span></div>';
 
-    const chosen = await chooseMenuOption(document.querySelector('[data-testid="doc"]') as Element, 'passport', WAIT_MS, () => false);
+    const chosen = await chooseMenuOption(document.querySelector('[data-testid="doc"]') as Element, pickOf('passport'));
 
     expect(chosen).toBe(false);
   });

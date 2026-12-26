@@ -42,13 +42,43 @@ function eventsDuring(type: string): Event[] {
 }
 
 describe('runStep when the target changes before the action', () => {
-  it.each(['Send', 'Place order', 'Check (2)'])('with a button relabelled to "%s", refuses the click', async (name) => {
+  it.each(['Send', 'Send (3)', 'Place order'])('with a button relabelled to "%s", refuses the click', async (name) => {
     page('<button data-testid="target">Check</button>');
     const clicks = eventsDuring('click');
 
     const outcome = await runStep(contextFor(clickStep, () => relabel(name)));
 
     expect(outcome).toMatchObject({ kind: StepOutcomeKind.Refused, name });
+    expect(clicks).toHaveLength(0);
+  });
+
+  it.each([
+    ['Orders', 'Orders (3)'],
+    ['Inbox 2', 'Inbox 5'],
+    ['Inbox', 'Inbox7'],
+    ['Alerts 9', 'Alerts 99+'],
+  ])('with only the trailing count changed from "%s" to "%s", still clicks', async (before, after) => {
+    page(`<button data-testid="target" aria-label="${before}"></button>`);
+    const clicks = eventsDuring('click');
+
+    const outcome = await runStep(contextFor(clickStep, () => relabel(after)));
+
+    expect(outcome.kind).toBe(StepOutcomeKind.Ready);
+    expect(clicks).toHaveLength(1);
+  });
+
+  it.each([
+    ['Order 1042', 'Order 1043'],
+    ['Order P-12', 'Order P-13'],
+    ['Orders (3)', 'Invoices (3)'],
+    ['2 orders', '3 orders'],
+  ])('with more than a trailing count changed from "%s" to "%s", refuses the click', async (before, after) => {
+    page(`<button data-testid="target" aria-label="${before}"></button>`);
+    const clicks = eventsDuring('click');
+
+    const outcome = await runStep(contextFor(clickStep, () => relabel(after)));
+
+    expect(outcome.kind).toBe(StepOutcomeKind.Refused);
     expect(clicks).toHaveLength(0);
   });
 
