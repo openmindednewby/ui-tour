@@ -14,6 +14,8 @@ import { TourMode } from '../enums/TourMode';
 import { STALL_SLACK_MS } from '../constants';
 import type { ActiveTour, Point, StepView, Tour, TourFeatures, TourStep, TourTiming, TourVars } from '../types';
 
+const WAITS_PER_STEP = 5;
+
 export interface StepRunnerOptions {
   tours: readonly Tour[];
   active: ActiveTour | null;
@@ -38,7 +40,7 @@ export interface StepRunner {
 }
 
 function stallMsOf(step: TourStep, timing: TourTiming): number {
-  return 2 * (step.wait ?? timing.waitMs) + timing.cursorMs + timing.typeMs * (step.value?.length ?? 0) + STALL_SLACK_MS;
+  return WAITS_PER_STEP * (step.wait ?? timing.waitMs) + timing.cursorMs + timing.typeMs * (step.value?.length ?? 0) + STALL_SLACK_MS;
 }
 
 function rulesOf({ tours, allowWrites, testTenant, features }: StepRunnerOptions, active: ActiveTour): StepRules | null {
@@ -110,6 +112,7 @@ export function useStepRunner(options: StepRunnerOptions): StepRunner {
       navigate: latest.navigate,
       getPathname: latest.getPathname,
       isCancelled: () => cancelled || !optionsRef.current.isCurrent(active),
+      whileHeld: () => waitWhile(isHeld),
       moveCursor: cursorMover(latest.timing.cursorMs, setCursor, setRipple, mayGoOn),
       onActed: () => markActed(active),
       onTarget: (node) => {

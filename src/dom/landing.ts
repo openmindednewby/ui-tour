@@ -65,6 +65,13 @@ function foreignControlOn(hit: Element, target: Element, own: Element | null): E
   return null;
 }
 
+/** True when something else than the tour itself lies over `target` at `point`. */
+export function isCovered(target: Element, point: Point): boolean {
+  if (!target.isConnected || typeof document.elementFromPoint !== 'function') return false;
+  const hit = hitAt(point);
+  return hit === null || !target.contains(hit);
+}
+
 /** Where a click at `point` lands on `target`, or the element that is in the way. */
 export function landingOf(target: Element, point: Point, mayBeCovered: boolean): Landing {
   const own = onlyOwnControlOf(target);

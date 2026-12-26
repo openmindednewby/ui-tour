@@ -42,6 +42,22 @@ describe('isForbiddenClick', () => {
 });
 
 describe('isForbiddenWrite', () => {
+  it.each(['\u2192 Send order', '\uf1d8Send order', '\u2714\ufe0f Approve', '[ Delete ]', '\u2013 Pay'])('with the name "%s", ignores what stands before the first letter and refuses', (name) => {
+    const policy = WritePolicy.None;
+
+    const forbidden = isForbiddenWrite(name, policy);
+
+    expect(forbidden).toBe(true);
+  });
+
+  it.each(['\u2192 Open', '+ Payee', '\u03a0 Send later'])('with the name "%s", allows the click', (name) => {
+    const policy = WritePolicy.None;
+
+    const forbidden = isForbiddenWrite(name, policy);
+
+    expect(forbidden).toBe(false);
+  });
+
   it.each(['Save', 'Save changes', 'Save draft', 'Submit', 'Send', 'Publish', 'publish'])('with recipe writes and "%s", allows the click', (name) => {
     const policy = WritePolicy.RecipeWrites;
 

@@ -64,9 +64,22 @@ function controlsAround(node: Element): Element[] {
   return around;
 }
 
-function outerControlBlocks(control: Element, inner: Element, rules: StepRules): boolean {
+function labelsOf(control: Element): Element[] {
+  return Array.from(('labels' in control ? (control as HTMLInputElement).labels : null) ?? []);
+}
+
+function holdsDialogAround(control: Element, inner: Element): boolean {
   const dialog = inner.closest(DIALOG);
-  const holdsDialog = dialog !== null && dialog !== control && control.contains(dialog);
+  return dialog !== null && dialog !== control && control.contains(dialog);
+}
+
+function isLinkedToWaitingTarget(context: StepRunContext, rules: StepRules, control: Element, inner: Element): boolean {
+  const isOnlyAround = control.contains(inner) && (isFocusableContainer(control) || holdsDialogAround(control, inner));
+  return [...(isOnlyAround ? [] : [control]), ...labelsOf(control)].some((node) => touchesWaitingTarget(context, rules, node));
+}
+
+function outerControlBlocks(control: Element, inner: Element, rules: StepRules): boolean {
+  const holdsDialog = holdsDialogAround(control, inner);
   const names = isFocusableContainer(control) ? [ownLabel(control)] : namesOf(control, (part) => holdsDialog && part.matches(DIALOG));
   if (isWrite(control, rules, names)) return true;
   return isButtonOrLink(control) && !holdsDialog && spokenName(control) === '';
@@ -79,6 +92,8 @@ export function blockerOf(context: StepRunContext, target: Element, landing: Ele
   if (touchesWaitingTarget(context, rules, target) || touchesWaitingTarget(context, rules, landing)) return landing;
   if (ownNameBlocks(context, rules, target, landing)) return target;
   const around = new Set([...controlsAround(landing), ...controlsAround(target)]);
+  const linked = Array.from(around).find((control) => isLinkedToWaitingTarget(context, rules, control, landing));
+  if (linked !== undefined) return linked;
   around.delete(target);
   return Array.from(around).find((control) => outerControlBlocks(control, landing, rules)) ?? null;
 }

@@ -53,7 +53,7 @@ export const defaultTourLabels: FilledTourLabels = {
   skip: 'Skip',
   end: 'End',
   unavailable: "This step isn't available here",
-  refused: 'The tour never clicks "{{p1}}". Press Next to continue.',
+  refused: 'The tour never clicks "{{p1}}".',
   paused: 'Paused: Space resumes',
   autoPlaying: 'Auto-play: Space pauses',
   autoStopped: 'Auto-play stopped: this step did not play',

@@ -1,7 +1,7 @@
-import { landingOf } from '../dom/landing';
+import { isCovered, landingOf } from '../dom/landing';
 import { namesOf, withoutCount } from '../dom/names';
-import { dispatchClick } from '../dom/pointer';
-import { waitForTarget } from '../dom/waitForTarget';
+import { centreOf, dispatchClick, isPointIn } from '../dom/pointer';
+import { sleep, waitForTarget } from '../dom/waitForTarget';
 import { StepOutcomeKind } from '../enums/StepOutcomeKind';
 import type { Point } from '../types';
 import { blockerOf, refused, rulesNow } from './actRules';
@@ -9,7 +9,10 @@ import type { StepOutcome, StepRunContext } from './runStep';
 
 const COUNTED_ENTRY = '[role="tab"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"]';
 
+const COVER_POLL_MS = 50;
+
 export interface GuardedAct {
+  pressAt?: Point;
   prepare: () => Promise<void>;
   act: (live: Element) => StepOutcome | Promise<StepOutcome>;
 }
@@ -27,17 +30,34 @@ function sameName(before: readonly string[], node: Element, live: Element, stric
   return plain(before) === plain(now);
 }
 
+/** Where to press `node`: at `point`, or in its middle when it has moved away from there. */
+export function pressPoint(node: Element, point: Point): Point {
+  return isPointIn(node, point) ? point : centreOf(node);
+}
+
+/** Waits until nothing lies over `node`, at most the wait of the step; time in a pause does not count. */
+export async function waitUntilUncovered(context: StepRunContext, node: Element, point: Point): Promise<void> {
+  if (!isStrict(context)) return;
+  const waitMs = context.step.wait ?? context.timing.waitMs;
+  for (let waited = 0; ; waited += COVER_POLL_MS) {
+    await context.whileHeld?.();
+    if (context.isCancelled() || waited >= waitMs || !isCovered(node, pressPoint(node, point))) return;
+    await sleep(COVER_POLL_MS);
+  }
+}
+
 async function liveTarget(context: StepRunContext, node: Element): Promise<Element | null> {
   if (node.isConnected) return node;
   return waitForTarget(context.step.target, context.vars, context.step.wait ?? context.timing.waitMs, context.isCancelled);
 }
 
 /** Runs `act` on the live target only when every rule holds before `prepare` and again right before `act`. */
-export async function guardedAct(context: StepRunContext, node: Element, { prepare, act }: GuardedAct): Promise<StepOutcome> {
+export async function guardedAct(context: StepRunContext, node: Element, { prepare, act, pressAt }: GuardedAct): Promise<StepOutcome> {
   const early = blockerOf(context, node);
   if (early !== null) return refused(early);
   const names = namesOf(node);
   await prepare();
+  if (pressAt !== undefined) await waitUntilUncovered(context, node, pressAt);
   const live = await liveTarget(context, node);
   if (context.isCancelled()) return { kind: StepOutcomeKind.Cancelled };
   if (live === null) return { kind: StepOutcomeKind.Missing };

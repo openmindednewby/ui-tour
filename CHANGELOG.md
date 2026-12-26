@@ -16,10 +16,12 @@ New parts are opt-in. The rules listed under "Changed for every app" apply witho
 
 Changed for every app (README, "Forbidden actions"):
 
-- The rules are checked again on the live element right before every click, pick, typing and upload, with the app's current `allowWrites` / `testTenant`. Refused means nothing is sent.
+- The rules are checked again on the live element right before every click, pick, typing and upload, with the app's current `allowWrites` / `testTenant`. Refused means nothing is sent. In a tour with new flags, a click or a menu pick first waits up to `timing.waitMs` for a toast over the target to go away.
 - A click is refused when the browser would hit another control inside the target, a focusable part or a part with its own hand cursor. Before, that control was pressed. The target's own single checkbox, radio, switch or menu trigger still works.
 - A row whose switch ignores the pointer (`FormSwitch`) gets one click on the row; before, the switch and the row both fired.
 - A click, typing, pick or upload is refused when a control around the target is a forbidden write or a button or link without a name.
+- Signs and icon glyphs before the first letter or digit of a name no longer hide a write verb: "→ Send order" is refused.
+- The default `refused` label no longer ends with "Press Next to continue." The caption's hint says it where it is true: not in Auto, and not on the last step. An app with its own `refused` text should drop that sentence too.
 - Names are read in full: `aria-labelledby`, image `alt` and `title` count too, and words in separate elements are read with a space between them. A write verb found there is refused, and so is a button or link without any name.
 - A `<select>` is no longer named by its options, so one that lists "Delete all" first can be picked with `readSafe`.
 - A target that is replaced by another element while the cursor moves is refused when its name differs. On the same element a changed name is refused only when the new one is a forbidden write; tours with a `waitForUser` step or one of `features` on are stricter.
