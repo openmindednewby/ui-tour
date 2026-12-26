@@ -1,13 +1,13 @@
 import { createContext, useContext } from 'react';
 import type { TourMode } from '../enums/TourMode';
 import type { TourControls } from '../hooks/useTourControls';
-import type { TourLabels } from '../labels';
+import type { FilledTourLabels } from '../labels';
 import type { Point, StepView, Tour, TourFeatures, TourRun, TourTheme, TourUser, TourVars } from '../types';
 
 export interface TourContextValue extends TourControls {
   tours: readonly Tour[];
   theme: TourTheme;
-  labels: TourLabels;
+  labels: FilledTourLabels;
   modes: readonly TourMode[];
   user: TourUser | null;
   vars: TourVars;

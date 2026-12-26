@@ -11,10 +11,12 @@ export interface KeyRules {
   nextBlocked: boolean;
   fieldKeys: boolean;
   buttonSpace: boolean;
+  isPersonsTarget: (target: EventTarget | null) => boolean;
 }
 
 function belongsToPage(event: KeyboardEvent, rules: KeyRules, pickerOpen: boolean): boolean {
   const target = keyTargetOf(event);
+  if (!pickerOpen && FIELD_KEYS.has(event.key) && rules.isPersonsTarget(target)) return true;
   if (rules.buttonSpace && event.key === ' ' && isTourButton(target)) return true;
   return rules.fieldKeys && !pickerOpen && FIELD_KEYS.has(event.key) && isTextEntry(target);
 }

@@ -25,6 +25,7 @@ interface RunState {
   skipped: number;
   sinceChangeMs: number;
   gonePolls: number;
+  actedStep: number;
 }
 
 async function expandGroups(page: TourPage): Promise<void> {
@@ -84,7 +85,18 @@ async function readRunFailure(page: TourPage): Promise<TourRunFailure | null> {
   return reason === REFUSED_REASON ? TourRunFailure.WriteRefused : TourRunFailure.TargetMissing;
 }
 
-async function observe(page: TourPage, tourId: string, state: RunState, timeoutMs: number): Promise<TourRunResult | null> {
+async function waitsInVain(page: TourPage, tourId: string, state: RunState, { onWaiting }: PlayToursOptions): Promise<boolean> {
+  if ((await readAttribute(page, CAPTION, 'data-tour-waiting')) !== 'true') return false;
+  if (onWaiting === undefined) return true;
+  if (state.actedStep === state.step) return false;
+  state.actedStep = state.step;
+  state.sinceChangeMs = 0;
+  await onWaiting(page, { tourId, step: state.step });
+  return false;
+}
+
+async function observe(page: TourPage, tourId: string, state: RunState, options: PlayToursOptions): Promise<TourRunResult | null> {
+  const timeoutMs = options.stepTimeoutMs ?? DEFAULT_STEP_TIMEOUT_MS;
   const caption = page.locator(CAPTION);
   if ((await caption.count()) === 0) {
     if (!state.seen) return state.sinceChangeMs >= timeoutMs ? result(tourId, state, TourRunFailure.NeverStarted) : null;
@@ -106,17 +118,17 @@ async function observe(page: TourPage, tourId: string, state: RunState, timeoutM
   const failure = await readRunFailure(page);
   if (failure !== null) return result(tourId, state, failure);
   if ((await page.locator(SKIP).count()) > 0) return result(tourId, state, TourRunFailure.TargetMissing);
+  if (await waitsInVain(page, tourId, state, options)) return result(tourId, state, TourRunFailure.WaitingForUser);
   return state.sinceChangeMs >= timeoutMs ? result(tourId, state, TourRunFailure.Stuck) : null;
 }
 
 async function playOne(page: TourPage, tourId: string, options: PlayToursOptions): Promise<TourRunResult> {
-  const timeoutMs = options.stepTimeoutMs ?? DEFAULT_STEP_TIMEOUT_MS;
   const pollMs = options.pollMs ?? DEFAULT_POLL_MS;
   await showPicker(page, options);
   await page.locator(`[data-testid="${START_PREFIX}${tourId}${AUTO_SUFFIX}"]`).click();
-  const state: RunState = { seen: false, step: 0, steps: 0, skipped: 0, sinceChangeMs: 0, gonePolls: 0 };
+  const state: RunState = { seen: false, step: 0, steps: 0, skipped: 0, sinceChangeMs: 0, gonePolls: 0, actedStep: 0 };
   for (;;) {
-    const outcome = await observe(page, tourId, state, timeoutMs);
+    const outcome = await observe(page, tourId, state, options);
     if (outcome !== null) return outcome;
     await page.waitForTimeout(pollMs);
     state.sinceChangeMs += pollMs;

@@ -1,7 +1,14 @@
-import { fileInputOf, uploadFromUrl } from './upload';
+import { fileInputOf, fetchUpload, putFile } from './upload';
+import type { FileFetcher } from './upload';
 
 const blobFetch = (body: string, type: string): jest.Mock =>
   jest.fn().mockResolvedValue({ ok: true, blob: () => Promise.resolve(new Blob([body], { type })) });
+
+async function uploadFromUrl(input: HTMLInputElement, url: string, fetcher: FileFetcher): Promise<boolean> {
+  const file = await fetchUpload(url, fetcher);
+  if (file !== null) putFile(input, file);
+  return file !== null;
+}
 
 describe('fileInputOf', () => {
   it('with a wrapper around a hidden file input, returns the input', () => {

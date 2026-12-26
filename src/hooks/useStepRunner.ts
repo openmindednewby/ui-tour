@@ -4,12 +4,12 @@ import { rectOf } from '../dom/pointer';
 import { ACTED_VIEW, applyOutcome, cursorMover, IDLE_VIEW, LOADING_VIEW, skipsInAuto, stepOf, tourOf } from '../engine/stepEffects';
 import { waitWhile } from '../dom/waitForTarget';
 import { runStep } from '../engine/runStep';
+import type { StepRules } from '../engine/guardedAct';
 import { hasActed, markActed } from '../engine/tourSession';
 import { writePolicyOf } from '../dom/forbidden';
 import { browserFetch } from '../dom/upload';
 import { StepPhase } from '../enums/StepPhase';
 import { TourMode } from '../enums/TourMode';
-import { WritePolicy } from '../enums/WritePolicy';
 import { STALL_SLACK_MS } from '../constants';
 import type { ActiveTour, Point, StepView, Tour, TourStep, TourTiming, TourVars } from '../types';
 
@@ -23,6 +23,7 @@ export interface StepRunnerOptions {
   allowWrites: boolean;
   testTenant: boolean;
   held: boolean;
+  isCurrent: (candidate: ActiveTour) => boolean;
   marksTarget: boolean;
   onSkip: () => void;
 }
@@ -37,6 +38,12 @@ export interface StepRunner {
 
 function stallMsOf(step: TourStep, timing: TourTiming): number {
   return 2 * (step.wait ?? timing.waitMs) + timing.cursorMs + timing.typeMs * (step.value?.length ?? 0) + STALL_SLACK_MS;
+}
+
+function rulesOf({ tours, allowWrites, testTenant }: StepRunnerOptions, active: ActiveTour): StepRules | null {
+  const tour = tourOf(tours, active);
+  const step = stepOf(tours, active);
+  return tour === null || step === null ? null : { step, writePolicy: writePolicyOf(tour, allowWrites, testTenant) };
 }
 
 export function useStepRunner(options: StepRunnerOptions): StepRunner {
@@ -57,12 +64,13 @@ export function useStepRunner(options: StepRunnerOptions): StepRunner {
   useEffect(() => {
     nodeRef.current = null;
     const latest = optionsRef.current;
-    const step = stepOf(latest.tours, active);
-    if (active === null || step === null) {
+    const rules = active === null ? null : rulesOf(latest, active);
+    if (active === null || rules === null) {
       setView(IDLE_VIEW);
       setCursor(null);
       return undefined;
     }
+    const { step, writePolicy } = rules;
     if (hasActed(active)) {
       setView(ACTED_VIEW);
       return undefined;
@@ -87,18 +95,17 @@ export function useStepRunner(options: StepRunnerOptions): StepRunner {
     };
     watchStall();
     setView(LOADING_VIEW);
-    const tour = tourOf(latest.tours, active);
-    const writePolicy = tour === null ? WritePolicy.None : writePolicyOf(tour, latest.allowWrites, latest.testTenant);
     void runStep({
       step,
       mode: active.mode,
       vars: latest.vars,
       timing: latest.timing,
       writePolicy,
+      currentRules: () => rulesOf(optionsRef.current, active),
       fetchFile: browserFetch,
       navigate: latest.navigate,
       getPathname: latest.getPathname,
-      isCancelled: () => cancelled,
+      isCancelled: () => cancelled || !optionsRef.current.isCurrent(active),
       moveCursor: cursorMover(latest.timing.cursorMs, setCursor, setRipple, mayGoOn),
       onActed: () => markActed(active),
       onTarget: (node) => {

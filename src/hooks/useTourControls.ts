@@ -26,7 +26,12 @@ export interface TourControls {
   closePicker: () => void;
 }
 
-export function useTourControls(options: ControlsOptions): TourControls {
+export interface TrackedControls {
+  controls: TourControls;
+  isCurrent: (candidate: ActiveTour) => boolean;
+}
+
+export function useTourControls(options: ControlsOptions): TrackedControls {
   const [active, setActiveState] = useState<ActiveTour | null>(() => loadSession(options.tours));
   const [paused, setPaused] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -97,5 +102,7 @@ export function useTourControls(options: ControlsOptions): TourControls {
   const openPicker = useCallback(() => setPickerOpen(true), []);
   const closePicker = useCallback(() => setPickerOpen(false), []);
 
-  return { active, paused, pickerOpen, skipped, start, next, skipOptional, back, end, togglePause, openPicker, closePicker };
+  const isCurrent = useCallback((candidate: ActiveTour) => activeRef.current === candidate, []);
+
+  return { controls: { active, paused, pickerOpen, skipped, start, next, skipOptional, back, end, togglePause, openPicker, closePicker }, isCurrent };
 }

@@ -2,6 +2,7 @@ export enum TourRunFailure {
   NeverStarted = 'never started',
   TargetMissing = 'target missing',
   Stuck = 'stuck',
+  WaitingForUser = 'waiting for the person',
   ClosedEarly = 'closed early',
   WriteRefused = 'write refused',
 }

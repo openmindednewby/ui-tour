@@ -13,6 +13,10 @@ function hasTarget(target: StepTarget | undefined | null): boolean {
   return typeof target.name === 'string' ? target.name.trim() !== '' : target.name instanceof RegExp;
 }
 
+const STEP_KEY_LIST: Readonly<Record<keyof TourStep, true>> = {
+  route: true, target: true, text: true, action: true, value: true, optional: true, wait: true, creates: true, cleanup: true, readSafe: true, waitForUser: true,
+};
+const STEP_KEYS: ReadonlySet<string> = new Set(Object.keys(STEP_KEY_LIST));
 const USER_ACTIONS: readonly StepAction[] = [StepAction.Click, StepAction.Type, StepAction.Upload, StepAction.Select];
 
 function waitErrors(where: string, step: TourStep): string[] {
@@ -31,6 +35,7 @@ function stepErrors(tourId: string, index: number, step: TourStep): string[] {
   if (needsValue && step.action === StepAction.Select && (step.value ?? '').trim() === '') errors.push(`${where}: select step needs an option value`);
   if (needsValue && step.action === StepAction.Upload && (step.value ?? '').trim() === '') errors.push(`${where}: upload step needs a url value`);
   errors.push(...waitErrors(where, step));
+  Object.keys(step).filter((key) => !STEP_KEYS.has(key)).forEach((key) => errors.push(`${where}: unknown key "${key}"`));
   return errors;
 }
 

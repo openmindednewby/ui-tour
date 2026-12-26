@@ -1,17 +1,17 @@
 import { StepAction } from '../enums/StepAction';
 import { StepOutcomeKind } from '../enums/StepOutcomeKind';
 import { TourMode } from '../enums/TourMode';
-import { isForbiddenWrite } from '../dom/forbidden';
-import { fileInputOf, uploadFromUrl } from '../dom/upload';
+import { fetchUpload, fileInputOf, putFile } from '../dom/upload';
 import { chooseOption, selectOf } from '../dom/select';
 import { chooseMenuOption } from '../dom/menuSelect';
-import { WritePolicy } from '../enums/WritePolicy';
+import type { WritePolicy } from '../enums/WritePolicy';
 import type { FileFetcher } from '../dom/upload';
-import { isToggleControl } from '../dom/clickTarget';
 import { centreOf, dispatchClick, isPointIn, typeValue } from '../dom/pointer';
-import { accessibleName, substitute } from '../dom/text';
+import { substitute } from '../dom/text';
 import { waitForTarget } from '../dom/waitForTarget';
 import { bringIntoView } from '../dom/scrollPane';
+import { guardedAct } from './guardedAct';
+import type { StepRules } from './guardedAct';
 import { waitsForUser } from './waitsForUser';
 import type { Point, TourStep, TourTiming, TourVars } from '../types';
 
@@ -21,6 +21,7 @@ export interface StepRunContext {
   vars: TourVars;
   timing: TourTiming;
   writePolicy: WritePolicy;
+  currentRules?: () => StepRules | null;
   fetchFile: FileFetcher;
   navigate: (route: string) => void;
   getPathname: () => string;
@@ -44,60 +45,66 @@ function ready(node: Element, clicked: boolean): StepOutcome {
   return { kind: StepOutcomeKind.Ready, node, clicked };
 }
 
-async function liveTarget(context: StepRunContext, node: Element): Promise<Element | null> {
-  if (node.isConnected) return node;
-  return waitForTarget(context.step.target, context.vars, context.step.wait ?? context.timing.waitMs, context.isCancelled);
+function upload(context: StepRunContext, node: Element): Promise<StepOutcome> {
+  let file: File | null = null;
+  return guardedAct(context, node, {
+    prepare: async () => {
+      await context.moveCursor(centreOf(node));
+      if (!context.isCancelled()) file = await fetchUpload(substitute(context.step.value ?? '', context.vars), context.fetchFile);
+    },
+    act: (live) => {
+      const input = fileInputOf(live);
+      if (input === null || file === null) return MISSING;
+      putFile(input, file);
+      return ready(live, false);
+    },
+  });
 }
 
-async function upload(context: StepRunContext, node: Element): Promise<StepOutcome> {
-  const input = fileInputOf(node);
-  if (input === null) return MISSING;
-  await context.moveCursor(centreOf(node));
-  if (context.isCancelled()) return CANCELLED;
-  const done = await uploadFromUrl(input, substitute(context.step.value ?? '', context.vars), context.fetchFile);
-  return done ? ready(node, false) : MISSING;
-}
-
-function maySelect({ step, writePolicy }: StepRunContext, name: string, wanted: string): boolean {
-  if (writePolicy !== WritePolicy.None) return true;
-  return step.readSafe === true && !isForbiddenWrite(name, writePolicy) && !isForbiddenWrite(wanted, writePolicy);
-}
-
-async function select(context: StepRunContext, node: Element): Promise<StepOutcome> {
-  const name = accessibleName(node);
+function select(context: StepRunContext, node: Element): Promise<StepOutcome> {
   const wanted = substitute(context.step.value ?? '', context.vars);
-  if (!maySelect(context, name, wanted)) return { kind: StepOutcomeKind.Refused, node, name };
-  const control = selectOf(node);
-  await context.moveCursor(centreOf(node));
-  if (context.isCancelled()) return CANCELLED;
-  context.onActed?.();
-  if (control !== null) return chooseOption(control, wanted) ? ready(node, true) : MISSING;
-  return (await chooseMenuOption(node, wanted, context.timing.waitMs, context.isCancelled)) ? ready(node, true) : MISSING;
+  return guardedAct(context, node, {
+    prepare: () => context.moveCursor(centreOf(node)),
+    act: async (live) => {
+      context.onActed?.();
+      const control = selectOf(live);
+      const chosen = control === null ? await chooseMenuOption(live, wanted, context.timing.waitMs, context.isCancelled) : chooseOption(control, wanted);
+      return chosen ? ready(live, true) : MISSING;
+    },
+  });
+}
+
+function type(context: StepRunContext, node: Element): Promise<StepOutcome> {
+  return guardedAct(context, node, {
+    prepare: () => (context.mode === TourMode.Guide ? Promise.resolve() : context.moveCursor(centreOf(node))),
+    act: async (live) => {
+      await typeValue(live, substitute(context.step.value ?? '', context.vars), context.timing.typeMs, context.isCancelled);
+      if (context.isCancelled()) return CANCELLED;
+      return ready(live, false);
+    },
+  });
+}
+
+function click(context: StepRunContext, node: Element): Promise<StepOutcome> {
+  const point = centreOf(node);
+  return guardedAct(context, node, {
+    prepare: () => context.moveCursor(point),
+    act: (live) => {
+      context.onActed?.();
+      dispatchClick(live, isPointIn(live, point) ? point : centreOf(live));
+      return ready(live, true);
+    },
+  });
 }
 
 async function perform(context: StepRunContext, node: Element): Promise<StepOutcome> {
   const { step, mode } = context;
   if (waitsForUser(step)) return ready(node, false);
-  const acts = mode !== TourMode.Guide;
-  if (step.action === StepAction.Upload) return acts ? upload(context, node) : ready(node, false);
-  if (step.action === StepAction.Select) return acts ? select(context, node) : ready(node, false);
-  if (step.action === StepAction.Type) {
-    if (acts) await context.moveCursor(centreOf(node));
-    if (context.isCancelled()) return CANCELLED;
-    await typeValue(node, substitute(step.value ?? '', context.vars), context.timing.typeMs);
-    return ready(node, false);
-  }
-  if (step.action !== StepAction.Click || !acts) return ready(node, false);
-  const name = accessibleName(node);
-  if (!isToggleControl(node) && isForbiddenWrite(name, context.writePolicy, step.cleanup === true)) return { kind: StepOutcomeKind.Refused, node, name };
-  const point = centreOf(node);
-  await context.moveCursor(point);
-  const live = await liveTarget(context, node);
-  if (context.isCancelled()) return CANCELLED;
-  if (live === null) return MISSING;
-  context.onActed?.();
-  dispatchClick(live, isPointIn(live, point) ? point : centreOf(live));
-  return ready(live, true);
+  if (step.action === StepAction.Type) return type(context, node);
+  if (mode === TourMode.Guide) return ready(node, false);
+  if (step.action === StepAction.Upload) return fileInputOf(node) === null ? MISSING : upload(context, node);
+  if (step.action === StepAction.Select) return select(context, node);
+  return step.action === StepAction.Click ? click(context, node) : ready(node, false);
 }
 
 /** True when the current location is the step route; a route without a query ignores the location's query. */

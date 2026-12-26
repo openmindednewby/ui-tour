@@ -53,11 +53,12 @@ function setNativeValue(node: HTMLInputElement | HTMLTextAreaElement, value: str
   node.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
-export async function typeValue(node: Element, value: string, typeMs: number): Promise<void> {
-  if (!isTextField(node)) return;
+export async function typeValue(node: Element, value: string, typeMs: number, isCancelled: () => boolean): Promise<void> {
+  if (!isTextField(node) || isCancelled()) return;
   node.focus();
   setNativeValue(node, '');
   for (let length = 1; length <= value.length; length += 1) {
+    if (isCancelled()) return;
     setNativeValue(node, value.slice(0, length));
     await sleep(typeMs);
   }

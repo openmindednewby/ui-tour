@@ -74,13 +74,13 @@ A step target is a testID string (`data-testid`) or `{ role, name, nth?, exact?,
 
 | Feature (all off by default) | What it does |
 |---|---|
-| `pauseButtonEnabled` | Pause/Continue on the Auto caption, so a phone can pause. A press or typing that has not started waits as well; typing that has started runs to its end |
+| `pauseButtonEnabled` | Pause/Continue on the Auto caption, so a phone can pause. A press or typing that has not started waits as well; typing that has started runs on while paused, and stops when the step is left |
 | `fieldKeysEnabled` | Space, the arrow keys and Escape stay with a focused text field. After a type step the focus is in the field, so Space no longer pauses there: turn on the Pause button too |
 | `markBeforePressEnabled` | Auto rings the target for `timing.cursorMs` before it presses, and the caption never covers the target unless the target fills the window |
 
 ### A step only the person can do
 
-`waitForUser: true` on a step stops the tour there in every mode. The tour never clicks, types, picks or uploads on it, whatever `allowSave`, `allowWrites` or `testTenant` say. It goes on `timing.guideAdvanceMs` after the person's own act: a click on the target (`Click`), text typed and then Enter or leaving the field (`Type`), or a change of the browser's own control (`Upload`, `Select`; a menu drawn by the app sends no change event, so use `Click` there). Events from a script do not count. Next and the right arrow do nothing until the person has acted; Back and End work, and the app can call `useTour().next()`, which only moves on. In a paused tour it goes on after Continue. In `expectAllToursPlay` such a step ends as stuck: play these tours in your own spec, wait for `[data-tour-waiting="true"]` and press the target there.
+`waitForUser: true` on a step stops the tour there in every mode. The tour never clicks, types, picks or uploads on it, whatever `allowSave`, `allowWrites` or `testTenant` say. It goes on `timing.guideAdvanceMs` after the person's own act: a click on the target, or the key that presses it (`Click`), text typed and then Enter or leaving the field (`Type`), or a change of the browser's own control (`Upload`, `Select`; a menu drawn by the app sends no change event, so use `Click` there). Events from a script do not count. Space, the arrow keys and Escape on the target stay with the target. Next and the right arrow do nothing until the person has acted; Back and End work, and the app can call `useTour().next()`, which only moves on. In a paused tour it goes on after Continue. In `expectAllToursPlay` pass `onWaiting: (page, { tourId, step }) => ...` to do the person's part with real input; without it the tour fails as `waiting for the person`.
 
 ### Theme
 
@@ -144,6 +144,8 @@ import { TOURS } from '../tours';
 | `readSafe?` | Only on a `Select` step: states that the control changes no data (a filter, a sort), so Show and Auto may run it in a tour that writes nothing. Without it such a select is refused; a control name or option value that starts with a write verb stays refused |
 
 ### Forbidden actions
+
+Every rule here is checked when the target is found and again right before the action, on the element that is on the page then and with the `allowWrites` and `testTenant` the app passes then. A target whose name has changed since is refused.
 
 A click step whose target name starts with Save, Submit, Approve, Reject, Delete, Reset, Pay, Send or Publish is never performed. A plain "Save" is allowed only with `allowSave: true` on the tour and `allowWrites` on the provider. A tour with `recipe: true` and `allowWrites: true` (it builds data from scratch on a throwaway tenant) may also press a control named exactly Save, Save changes, Save draft, Submit, Send or Publish when the provider passes `allowWrites` (a name such as "Save and delete" is refused); Delete, Reset, Reject, Approve and Pay stay blocked. `allowWrites` on a tour without `recipe` is a validation error.
 

@@ -76,6 +76,7 @@ export interface HarnessOptions {
   timing?: Partial<TourTiming>;
   labels?: Partial<TourLabels>;
   allowWrites?: boolean;
+  page?: ReactElement;
   testTenant?: boolean;
 }
 
@@ -128,7 +129,7 @@ export function renderTour(options: HarnessOptions = {}): Harness {
       onRunResult={options.onRunResult}
       user={options.user ?? null}
     >
-      <Page onPayees={options.onPayees} onSave={options.onSave} />
+      {options.page ?? <Page onPayees={options.onPayees} onSave={options.onSave} />}
       <Capture />
       {options.withPicker === true ? <TourPicker /> : null}
       {options.withOffer === true ? <FirstRunOffer tourId={options.offerTourId} bottomInset={options.offerBottomInset} /> : null}

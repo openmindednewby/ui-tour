@@ -1,4 +1,4 @@
-import { isForbiddenWrite, StepAction, TargetRole, validateTours, writePolicyOf } from '@dloizides/ui-tour';
+import { isForbiddenWrite, StepAction, TargetRole, validateTours, waitsForUser, writePolicyOf } from '@dloizides/ui-tour';
 import type { StepTarget, Tour, TourStep, TourVars } from '@dloizides/ui-tour';
 
 export type Translations = Readonly<Record<string, unknown>>;
@@ -31,7 +31,7 @@ function targetNames(target: StepTarget): string[] {
 }
 
 function writeProblem(where: string, tour: Tour, step: TourStep): string[] {
-  if (step.action !== StepAction.Click || (step.waitForUser !== undefined && step.waitForUser !== false)) return [];
+  if (step.action !== StepAction.Click || waitsForUser(step)) return [];
   const policy = writePolicyOf(tour, true, true);
   const name = targetNames(step.target).find((candidate) => isForbiddenWrite(candidate, policy, step.cleanup === true));
   return name === undefined ? [] : [`${where}: clicks write control "${name}"`];
