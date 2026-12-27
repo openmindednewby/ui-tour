@@ -73,7 +73,9 @@ async function pickInMenu(context: StepRunContext, live: Element, wanted: string
     if (blocked !== null) blocks.push(blocked);
     return blocked === null;
   };
-  const settle = (option: Element): Promise<void> => waitForPage(context, option, centreOf(option));
+  const settle = async (option: Element): Promise<void> => {
+    await waitForPage(context, () => option, centreOf(option));
+  };
   const picked = await chooseMenuOption(live, { settle, wanted, waitMs: context.timing.waitMs, isCancelled: context.isCancelled, press });
   if (blocks[0] !== undefined) return refused(blocks[0]);
   return picked ? ready(live, true) : MISSING;

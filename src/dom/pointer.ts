@@ -29,17 +29,24 @@ function pointerEvent(type: string, init: PointerEventInit): MouseEvent {
   return typeof window.PointerEvent === 'function' ? new window.PointerEvent(type, init) : new MouseEvent(type, init);
 }
 
+function leaveUnfocused(node: Element): void {
+  if (node.isConnected && document.activeElement !== node) sendBlur(node, modalAround(node));
+}
+
 /** Sends the events of one click, asking `mayGoOn` before each; false when it said no. */
 export function dispatchClick(node: Element, point: Point, mayGoOn: () => boolean = () => true): boolean {
-  if (isTextField(node) && focusByTour(node)) return true;
+  const isField = isTextField(node);
+  if (isField && focusByTour(node)) return true;
   const init: PointerEventInit = { bubbles: true, cancelable: true, view: window, clientX: point.x, clientY: point.y, button: 0, pointerId: 1, pointerType: 'mouse', isPrimary: true };
   const events = [pointerEvent('pointerdown', init), new MouseEvent('mousedown', init), pointerEvent('pointerup', init), new MouseEvent('mouseup', init), new MouseEvent('click', init)];
-  return events.every((event) => {
+  const isDone = events.every((event) => {
     if (!node.isConnected) return true;
     if (!mayGoOn()) return false;
     node.dispatchEvent(event);
     return true;
   });
+  if (isField) leaveUnfocused(node);
+  return isDone;
 }
 
 function setNativeValue(node: HTMLInputElement | HTMLTextAreaElement, value: string): void {
@@ -66,6 +73,6 @@ export async function typeValue(node: Element, value: string, typeMs: number, ma
   if (!mayGoOn()) return false;
   const tookFocus = focusByTour(node);
   const isDone = await typeLetters(node, value, typeMs, mayGoOn);
-  if (!tookFocus && node.isConnected && document.activeElement !== node) sendBlur(node, modalAround(node));
+  if (!tookFocus) leaveUnfocused(node);
   return isDone;
 }

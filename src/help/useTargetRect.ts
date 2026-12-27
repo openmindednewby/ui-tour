@@ -23,7 +23,7 @@ export function useTargetRect(testId: string | undefined): HelpRect | null {
   const [rect, setRect] = useState<HelpRect | null>(() => measure(testId));
   useEffect(() => {
     setRect(measure(testId));
-    if (typeof window === 'undefined') return undefined;
+    if (testId === undefined || Platform.OS !== 'web') return undefined;
     return followLayout(() => {
       const next = measure(testId);
       setRect((current) => (sameBox(current, next) ? current : next));
