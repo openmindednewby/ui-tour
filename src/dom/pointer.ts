@@ -50,17 +50,22 @@ function setNativeValue(node: HTMLInputElement | HTMLTextAreaElement, value: str
   node.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
-/** Types `value` letter by letter, asking `mayGoOn` before each; false when it said no. */
-export async function typeValue(node: Element, value: string, typeMs: number, mayGoOn: () => boolean): Promise<boolean> {
-  if (!isTextField(node)) return true;
-  if (!mayGoOn()) return false;
-  const tookFocus = focusByTour(node);
+async function typeLetters(node: HTMLInputElement | HTMLTextAreaElement, value: string, typeMs: number, mayGoOn: () => boolean): Promise<boolean> {
   setNativeValue(node, '');
   for (let length = 1; length <= value.length; length += 1) {
     if (!mayGoOn()) return false;
     setNativeValue(node, value.slice(0, length));
     await sleep(typeMs);
   }
-  if (!tookFocus) sendBlur(node, modalAround(node));
   return true;
+}
+
+/** Types `value` letter by letter, asking `mayGoOn` before each; false when it said no. */
+export async function typeValue(node: Element, value: string, typeMs: number, mayGoOn: () => boolean): Promise<boolean> {
+  if (!isTextField(node)) return true;
+  if (!mayGoOn()) return false;
+  const tookFocus = focusByTour(node);
+  const isDone = await typeLetters(node, value, typeMs, mayGoOn);
+  if (!tookFocus && node.isConnected && document.activeElement !== node) sendBlur(node, modalAround(node));
+  return isDone;
 }

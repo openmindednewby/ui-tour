@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { followLayout } from '../dom/followLayout';
 import { isPersonEvent } from '../dom/isPersonEvent';
 import { isTextEntry, keyTargetOf, usesKey } from '../dom/keyTargets';
 import { isCaptionBlocked } from '../dom/tabStops';
@@ -91,11 +92,6 @@ export function useAutoAdvance(active: ActiveTour | null, phase: StepPhase, paus
 export function useRectTracking(phase: StepPhase, refreshRect: () => void): void {
   useEffect(() => {
     if (phase === StepPhase.Idle || phase === StepPhase.Missing) return undefined;
-    window.addEventListener('resize', refreshRect);
-    window.addEventListener('scroll', refreshRect, true);
-    return () => {
-      window.removeEventListener('resize', refreshRect);
-      window.removeEventListener('scroll', refreshRect, true);
-    };
+    return followLayout(refreshRect);
   }, [phase, refreshRect]);
 }

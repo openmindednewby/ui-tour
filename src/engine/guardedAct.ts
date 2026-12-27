@@ -36,8 +36,7 @@ export function pressPoint(node: Element, point: Point): Point {
   return isPointIn(node, point) ? point : centreOf(node);
 }
 
-/** Waits until nothing lies over `node`, at most the wait of the step; time in a pause does not count. */
-export async function waitUntilUncovered(context: StepRunContext, node: Element, point: Point): Promise<void> {
+async function waitUntilUncovered(context: StepRunContext, node: Element, point: Point): Promise<void> {
   if (!isStrict(context)) return;
   const waitMs = context.step.wait ?? context.timing.waitMs;
   for (let waited = 0; ; waited += COVER_POLL_MS) {
@@ -47,9 +46,18 @@ export async function waitUntilUncovered(context: StepRunContext, node: Element,
   }
 }
 
-/** Lets a dialog field the person left for the caption save first, and the page draw the result. */
-export async function settleLeftControl(context: StepRunContext, next: Element): Promise<void> {
-  if (!context.isCancelled() && tellLeftControl(next)) await sleep(0);
+async function settleLeftControl(context: StepRunContext, next: Element): Promise<boolean> {
+  if (context.isCancelled() || !tellLeftControl(next)) return false;
+  await sleep(0);
+  return true;
+}
+
+/** Waits until the page is ready for `node`: a left dialog field has saved, no pause holds, nothing covers `pressAt`. */
+export async function waitForPage(context: StepRunContext, node: Element, pressAt?: Point): Promise<void> {
+  do {
+    if (pressAt === undefined) await context.whileHeld?.();
+    else await waitUntilUncovered(context, node, pressAt);
+  } while (await settleLeftControl(context, node));
 }
 
 async function liveTarget(context: StepRunContext, node: Element): Promise<Element | null> {
@@ -63,8 +71,7 @@ export async function guardedAct(context: StepRunContext, node: Element, { prepa
   if (early !== null) return refused(early);
   const names = namesOf(node);
   await prepare();
-  if (pressAt !== undefined) await waitUntilUncovered(context, node, pressAt);
-  await settleLeftControl(context, node);
+  await waitForPage(context, node, pressAt);
   const live = await liveTarget(context, node);
   if (context.isCancelled()) return { kind: StepOutcomeKind.Cancelled };
   if (live === null) return { kind: StepOutcomeKind.Missing };
