@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, renderHook, screen, waitFor } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { useTargetRect } from '../help/useTargetRect';
 
@@ -19,5 +19,20 @@ describe('useTargetRect', () => {
     placeGoal(110);
 
     await waitFor(() => expect(screen.getByTestId('top')).toHaveTextContent('110'));
+  });
+
+  it.each([
+    { what: 'no target', testId: undefined, timers: 0 },
+    { what: 'a target', testId: 'goal', timers: 1 },
+  ])('with $what, starts $timers timers and leaves none behind', ({ testId, timers }) => {
+    const started = jest.spyOn(globalThis, 'setInterval');
+    const stopped = jest.spyOn(globalThis, 'clearInterval');
+
+    renderHook(() => useTargetRect(testId)).unmount();
+
+    const counts = { started: started.mock.calls.length, stopped: stopped.mock.calls.length };
+    started.mockRestore();
+    stopped.mockRestore();
+    expect(counts).toEqual({ started: timers, stopped: timers });
   });
 });
