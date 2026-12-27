@@ -12,7 +12,7 @@ import { waitForTarget } from '../dom/waitForTarget';
 import { bringIntoView } from '../dom/scrollPane';
 import { blockerOf, mayPick, refused } from './actRules';
 import type { StepRules } from './actRules';
-import { guardedAct, guardedPress, pressPoint, settleLeftControl, waitUntilUncovered } from './guardedAct';
+import { guardedAct, guardedPress, pressPoint, waitForPage } from './guardedAct';
 import { waitsForUser } from './waitsForUser';
 import type { Point, TourStep, TourTiming, TourVars } from '../types';
 
@@ -74,8 +74,7 @@ async function pickInMenu(context: StepRunContext, live: Element, wanted: string
     return blocked === null;
   };
   const settle = async (option: Element): Promise<void> => {
-    await waitUntilUncovered(context, option, centreOf(option));
-    await settleLeftControl(context, option);
+    await waitForPage(context, () => option, centreOf(option));
   };
   const picked = await chooseMenuOption(live, { settle, wanted, waitMs: context.timing.waitMs, isCancelled: context.isCancelled, press });
   if (blocks[0] !== undefined) return refused(blocks[0]);

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.23.1
+
+- The mark on the target and the help spotlight follow a layout change that comes without a scroll or resize, such as a web font that loads late.
+- After a dialog field has saved because the tour goes on, the tour checks again for a pause and for something over its target, such as a "Saved" toast, before it clicks, types, picks or uploads.
+- When the target is replaced while the cursor moves, the tour waits for the new one the same way: it never presses during a pause, waits for something over it, and a pause does not use up the wait of the step.
+- A text field the tour clicks while a person has the keyboard on the caption hears `blur` after the click.
+- A field the tour types into while a person has the keyboard on the caption hears `focus` before the first letter, and hears `blur` also when the step is left in the middle of typing. The person stays on the caption.
+
 ## 1.23.0
 
 Keyboard use during a tour, in every app and without a flag (README, "Keyboard"):

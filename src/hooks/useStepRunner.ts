@@ -12,10 +12,16 @@ import { browserFetch } from '../dom/upload';
 import { StepPhase } from '../enums/StepPhase';
 import { TourMode } from '../enums/TourMode';
 import { STALL_SLACK_MS } from '../constants';
-import type { ActiveTour, Point, StepView, Tour, TourFeatures, TourTiming, TourVars } from '../types';
+import type { ActiveTour, Point, StepView, TargetRect, Tour, TourFeatures, TourTiming, TourVars } from '../types';
 
 const WAITS_PER_STEP = 2;
 const WAITS_PER_STRICT_STEP = 5;
+
+function withRect(view: StepView, rect: TargetRect): StepView {
+  const { left, top, width, height } = view.rect ?? {};
+  const isSame = left === rect.left && top === rect.top && width === rect.width && height === rect.height;
+  return isSame ? view : { ...view, rect };
+}
 
 export interface StepRunnerOptions {
   tours: readonly Tour[];
@@ -66,7 +72,7 @@ export function useStepRunner(options: StepRunnerOptions): StepRunner {
 
   const refreshRect = useCallback(() => {
     const node = nodeRef.current;
-    if (node !== null) setView((current) => ({ ...current, rect: rectOf(node) }));
+    if (node?.isConnected === true) setView((current) => withRect(current, rectOf(node)));
   }, []);
 
   useEffect(() => {

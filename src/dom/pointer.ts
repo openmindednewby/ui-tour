@@ -29,17 +29,24 @@ function pointerEvent(type: string, init: PointerEventInit): MouseEvent {
   return typeof window.PointerEvent === 'function' ? new window.PointerEvent(type, init) : new MouseEvent(type, init);
 }
 
+function leaveUnfocused(node: Element): void {
+  if (node.isConnected && document.activeElement !== node) sendBlur(node, modalAround(node));
+}
+
 /** Sends the events of one click, asking `mayGoOn` before each; false when it said no. */
 export function dispatchClick(node: Element, point: Point, mayGoOn: () => boolean = () => true): boolean {
-  if (isTextField(node) && focusByTour(node)) return true;
+  const isField = isTextField(node);
+  if (isField && focusByTour(node)) return true;
   const init: PointerEventInit = { bubbles: true, cancelable: true, view: window, clientX: point.x, clientY: point.y, button: 0, pointerId: 1, pointerType: 'mouse', isPrimary: true };
   const events = [pointerEvent('pointerdown', init), new MouseEvent('mousedown', init), pointerEvent('pointerup', init), new MouseEvent('mouseup', init), new MouseEvent('click', init)];
-  return events.every((event) => {
+  const isDone = events.every((event) => {
     if (!node.isConnected) return true;
     if (!mayGoOn()) return false;
     node.dispatchEvent(event);
     return true;
   });
+  if (isField) leaveUnfocused(node);
+  return isDone;
 }
 
 function setNativeValue(node: HTMLInputElement | HTMLTextAreaElement, value: string): void {
@@ -50,17 +57,22 @@ function setNativeValue(node: HTMLInputElement | HTMLTextAreaElement, value: str
   node.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
-/** Types `value` letter by letter, asking `mayGoOn` before each; false when it said no. */
-export async function typeValue(node: Element, value: string, typeMs: number, mayGoOn: () => boolean): Promise<boolean> {
-  if (!isTextField(node)) return true;
-  if (!mayGoOn()) return false;
-  const tookFocus = focusByTour(node);
+async function typeLetters(node: HTMLInputElement | HTMLTextAreaElement, value: string, typeMs: number, mayGoOn: () => boolean): Promise<boolean> {
   setNativeValue(node, '');
   for (let length = 1; length <= value.length; length += 1) {
     if (!mayGoOn()) return false;
     setNativeValue(node, value.slice(0, length));
     await sleep(typeMs);
   }
-  if (!tookFocus) sendBlur(node, modalAround(node));
   return true;
+}
+
+/** Types `value` letter by letter, asking `mayGoOn` before each; false when it said no. */
+export async function typeValue(node: Element, value: string, typeMs: number, mayGoOn: () => boolean): Promise<boolean> {
+  if (!isTextField(node)) return true;
+  if (!mayGoOn()) return false;
+  const tookFocus = focusByTour(node);
+  const isDone = await typeLetters(node, value, typeMs, mayGoOn);
+  if (!tookFocus) leaveUnfocused(node);
+  return isDone;
 }

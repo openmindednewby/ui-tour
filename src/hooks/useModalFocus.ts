@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { isPersonEvent } from '../dom/isPersonEvent';
 import { forgetLeftControl, holdBlur, leftControl, tellLeftControl } from '../dom/leftControl';
 import { isInCaption, isInTour, modalAround, openModal, tourTabStop } from '../dom/tabStops';
+import { isFocusVisit } from '../dom/tourFocus';
 
 interface FocusWatch {
   enabled: boolean;
@@ -23,7 +24,7 @@ function onFocus(watch: FocusWatch, event: FocusEvent): void {
   if (!(event.target instanceof Element)) return;
   watch.lostInCaption = isInCaption(event.target);
   if (watch.lostInCaption && watch.enabled && openModal() !== null) event.stopPropagation();
-  if (isInTour(event.target)) return;
+  if (isInTour(event.target) || isFocusVisit()) return;
   tellLeftControl(event.target);
   forgetLeftControl();
 }
@@ -32,6 +33,10 @@ function onBlur(watch: FocusWatch, event: FocusEvent): void {
   if (!watch.enabled || !(event.target instanceof HTMLElement)) return;
   const goesNowhere = !(event.relatedTarget instanceof Element);
   if (isInCaption(event.target)) return;
+  if (isFocusVisit()) {
+    event.stopPropagation();
+    return;
+  }
   const goesToCaption = isInCaption(event.relatedTarget) || (goesNowhere && watch.pressesCaption);
   if (!goesToCaption || modalAround(event.target) === null) return;
   event.stopPropagation();
