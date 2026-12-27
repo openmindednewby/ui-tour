@@ -52,6 +52,7 @@ describe('a waiting step with every write allowed', () => {
     await act(() => pause(120));
     harness.unmount();
     const reloaded = renderTour({ ...everyWriteAllowed, tours, onSave });
+    await screen.findByText('Waiting for you');
     await act(() => pause(120));
 
     expect(onSave).not.toHaveBeenCalled();
