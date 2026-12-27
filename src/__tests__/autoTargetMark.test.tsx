@@ -3,7 +3,7 @@ import { TourMode } from '../enums/TourMode';
 import { pause, renderTour } from './harness';
 
 const features = { markBeforePressEnabled: true };
-const timing = { cursorMs: 150, autoMs: 400 };
+const timing = { cursorMs: 150, autoMs: 60000 };
 
 function captionTop(): string {
   return screen.getByTestId('tour-caption').style.top;
@@ -16,14 +16,12 @@ describe('TourOverlay target mark in auto mode', () => {
   });
 
   it('with the feature, rings the target before it presses', async () => {
-    const onPayees = jest.fn();
-    const harness = renderTour({ features, timing, onPayees });
+    const ringedAtPress: boolean[] = [];
+    const harness = renderTour({ features, timing, onPayees: () => ringedAtPress.push(screen.queryByTestId('tour-ring') !== null) });
 
     act(() => harness.tour().start('payees', TourMode.Auto));
 
-    await screen.findByTestId('tour-ring');
-    expect(onPayees).not.toHaveBeenCalled();
-    await waitFor(() => expect(onPayees).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(ringedAtPress).toEqual([true]));
   });
 
   it('with the feature, keeps the caption in place after the press', async () => {
@@ -40,11 +38,11 @@ describe('TourOverlay target mark in auto mode', () => {
   });
 
   it('without the feature, shows no ring before the press', async () => {
-    const harness = renderTour({ timing });
+    const ringedAtPress: boolean[] = [];
+    const harness = renderTour({ timing, onPayees: () => ringedAtPress.push(screen.queryByTestId('tour-ring') !== null) });
 
     act(() => harness.tour().start('payees', TourMode.Auto));
 
-    await screen.findByTestId('tour-cursor');
-    expect(screen.queryByTestId('tour-ring')).toBeNull();
+    await waitFor(() => expect(ringedAtPress).toEqual([false]));
   });
 });

@@ -1,9 +1,9 @@
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { StepAction } from '../enums/StepAction';
 import { TargetRole } from '../enums/TargetRole';
 import { TourMode } from '../enums/TourMode';
 import type { Tour, TourStep } from '../types';
-import { pause, renderTour } from './harness';
+import { renderTour } from './harness';
 import type { Harness, HarnessOptions } from './harness';
 
 const checkStep: TourStep = { target: 'open-payees', text: 'Check it', action: StepAction.Click };
@@ -17,19 +17,17 @@ function tourWith(step: TourStep): Tour[] {
 async function pauseBeforeAction(options: HarnessOptions): Promise<Harness> {
   const harness = renderTour(options);
   act(() => harness.tour().start('check', TourMode.Auto));
-  await screen.findByTestId('tour-cursor');
   fireEvent.click(screen.getByTestId('tour-pause'));
-  await act(() => pause(120));
+  await screen.findByTestId('tour-cursor');
   return harness;
 }
 
-async function goOn(): Promise<void> {
+function goOn(): void {
   fireEvent.click(screen.getByTestId('tour-pause'));
-  await act(() => pause(150));
 }
 
 function optionsFor(step: TourStep, over: HarnessOptions = {}): HarnessOptions {
-  return { tours: tourWith(step), features: { pauseButtonEnabled: true }, timing: { cursorMs: 60, autoMs: 5000 }, ...over };
+  return { tours: tourWith(step), features: { pauseButtonEnabled: true }, timing: { cursorMs: 60, autoMs: 60000 }, ...over };
 }
 
 describe('a tour that goes on after a pause before the action', () => {
@@ -43,10 +41,10 @@ describe('a tour that goes on after a pause before the action', () => {
     await pauseBeforeAction(optionsFor(checkStep, { onPayees }));
     screen.getByTestId('open-payees').setAttribute('aria-label', 'Send');
 
-    await goOn();
+    goOn();
 
+    expect(await screen.findByTestId('tour-note')).toHaveTextContent('never clicks "Send"');
     expect(onPayees).not.toHaveBeenCalled();
-    expect(screen.getByTestId('tour-note')).toHaveTextContent('never clicks "Send"');
   });
 
   it('when the app no longer allows writes, refuses the press', async () => {
@@ -56,8 +54,9 @@ describe('a tour that goes on after a pause before the action', () => {
     options.allowWrites = false;
     harness.rerender();
 
-    await goOn();
+    goOn();
 
+    expect(await screen.findByTestId('tour-note')).toHaveTextContent('never clicks "Save"');
     expect(onSave).not.toHaveBeenCalled();
   });
 
@@ -68,8 +67,9 @@ describe('a tour that goes on after a pause before the action', () => {
     options.tours = tourWith({ ...checkStep, waitForUser: true });
     harness.rerender();
 
-    await goOn();
+    goOn();
 
+    expect(await screen.findByTestId('tour-note')).toHaveTextContent('never clicks "Payees"');
     expect(onPayees).not.toHaveBeenCalled();
   });
 
@@ -79,8 +79,9 @@ describe('a tour that goes on after a pause before the action', () => {
     options.tours = tourWith({ ...typeStep, waitForUser: true });
     harness.rerender();
 
-    await goOn();
+    goOn();
 
+    expect(await screen.findByTestId('tour-note')).toHaveTextContent('never clicks "Payee name"');
     expect(screen.getByLabelText('Payee name')).toHaveValue('');
   });
 
@@ -88,8 +89,8 @@ describe('a tour that goes on after a pause before the action', () => {
     const onPayees = jest.fn();
     await pauseBeforeAction(optionsFor(checkStep, { onPayees }));
 
-    await goOn();
+    goOn();
 
-    expect(onPayees).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(onPayees).toHaveBeenCalledTimes(1));
   });
 });
