@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.24.0
+## 1.25.0
 
 - `StepAction.PickText`: opens the target menu, or reads the target list, and clicks the item whose trimmed text equals `value`; `ignoreCase: true` on the step ignores letter case. No matching item fails the step as a missing target.
 - `StepAction.Toggle` with `value` `ToggleState.On` or `Off` (new export `ToggleState`): clicks a checkbox, switch or pressed-state button only when it is not yet in that state.
