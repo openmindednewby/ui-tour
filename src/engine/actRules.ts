@@ -48,8 +48,16 @@ function maySelect(context: StepRunContext, { step, writePolicy }: StepRules, no
   return step.readSafe === true && ![...namesOf(node), wanted].some((name) => isForbiddenWrite(name, writePolicy));
 }
 
+function mayChange(context: StepRunContext, { step, writePolicy }: StepRules, node: Element): boolean {
+  const own = isControl(node) ? namesOf(node) : [];
+  const names = step.action === StepAction.PickText ? [...own, substitute(step.value ?? '', context.vars)] : own;
+  if (names.some((name) => isForbiddenWrite(name, writePolicy, step.cleanup === true))) return false;
+  return writePolicy !== WritePolicy.None || step.readSafe === true;
+}
+
 function ownNameBlocks(context: StepRunContext, rules: StepRules, target: Element, landing: Element): boolean {
   if (rules.step.action === StepAction.Select) return !maySelect(context, rules, target);
+  if (rules.step.action === StepAction.PickText || rules.step.action === StepAction.Toggle) return !mayChange(context, rules, target);
   if (rules.step.action !== StepAction.Click) return false;
   if (isButtonOrLink(target) && spokenName(target) === '') return true;
   return !(isCheckable(landing) && !isControl(target)) && isWrite(target, rules);

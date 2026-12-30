@@ -3,5 +3,7 @@ export enum StepAction {
   Type = 'type',
   Upload = 'upload',
   Select = 'select',
+  PickText = 'pickText',
+  Toggle = 'toggle',
   None = 'none',
 }

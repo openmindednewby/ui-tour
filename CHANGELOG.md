@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.24.0
+
+- `StepAction.PickText`: opens the target menu, or reads the target list, and clicks the item whose trimmed text equals `value`; `ignoreCase: true` on the step ignores letter case. No matching item fails the step as a missing target.
+- `StepAction.Toggle` with `value` `ToggleState.On` or `Off` (new export `ToggleState`): clicks a checkbox, switch or pressed-state button only when it is not yet in that state.
+- Both keep the write rules: with no write policy they need `readSafe: true`; a forbidden-write name on the control, the item text or the switch is refused.
+- `validateTours` reports a `PickText` step without text, a `Toggle` value other than on or off, and `ignoreCase` on any other action.
+
 ## 1.23.1
 
 - The mark on the target and the help spotlight follow a layout change that comes without a scroll or resize, such as a web font that loads late.
