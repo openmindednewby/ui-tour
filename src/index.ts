@@ -16,6 +16,7 @@ export { fontStack } from './fontStack';
 export { TourMode } from './enums/TourMode';
 export { StepAction } from './enums/StepAction';
 export { ToggleState } from './enums/ToggleState';
+export { PressKey } from './enums/PressKey';
 export { WritePolicy } from './enums/WritePolicy';
 export { TargetRole } from './enums/TargetRole';
 export { TourEventType } from './enums/TourEventType';

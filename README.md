@@ -146,18 +146,19 @@ import { TOURS } from '../tours';
 |---|---|
 | `target` | A testID (`open-payees`) or `{ role, name, nth?, exact?, within? }` |
 | `text` | Translation key of the caption text; `{name}` placeholders come from `vars` |
-| `action` | `StepAction.Click`, `Type` (needs `value`), `Upload` (needs a URL `value`, `{var}` filled), `Select`, `PickText` (needs the item text as `value`), `Toggle` (needs `value` `ToggleState.On` or `Off`) or `None` |
+| `action` | `StepAction.Click`, `Type` (needs `value`), `Upload` (needs a URL `value`, `{var}` filled), `Select`, `PickText` (needs the item text as `value`), `Toggle` (needs `value` `ToggleState.On` or `Off`), `Press` (needs `value` `PressKey.Escape`, `Enter` or `Tab`) or `None` |
 | `ignoreCase?` | Only on a `PickText` step: the item text matches without regard to letter case |
 | `route?` | Navigates there first; `{name}` placeholders come from `vars` (`/t/{tenantSlug}/register`) |
 | `waitForUser?` | The tour never acts here; it waits for the person (see above) |
 | `optional?` | Skipped when the target is absent |
 | `wait?` | Extra wait in ms before the step |
-| `readSafe?` | Only on a `Select`, `PickText` or `Toggle` step: states that the control changes no data (a filter, a sort), so Show and Auto may run it in a tour that writes nothing. Without it such a select is refused; a control name or option value that starts with a write verb stays refused |
+| `readSafe?` | Only on a `Select`, `PickText`, `Toggle` or `Press` Enter step: states that the control changes no data (a filter, a sort), so Show and Auto may run it in a tour that writes nothing. Without it such a select is refused; a control name or option value that starts with a write verb stays refused |
 
 ### Pick by text and toggle
 
 - `PickText`: when the target is or holds a menu trigger (`aria-haspopup`), the tour opens it and clicks the menu item (`option`, `menuitem`, `menuitemradio`, `menuitemcheckbox`) whose text, with spaces trimmed and runs of spaces made one, equals `value`. Otherwise the target is a list and the tour clicks the innermost item in it (`li`, `button`, a link, `listitem`, `tab`, `option`, `menuitem`) that shows that text. `ignoreCase: true` ignores letter case. When no item matches within the wait, the step fails as a missing target.
 - `Toggle`: the target is, or holds, a checkbox, radio, `role="switch"` / `checkbox` with `aria-checked`, or a button with `aria-pressed`. The tour clicks it only when it is not yet in the state `value` names, so a second run changes nothing. A target that shows no on/off state fails as a missing target.
+- `Press`: sends keydown and keyup of the key in `value` to the focused element when it is inside the target, else to the target, so a tour can close a menu or dialog that has no Cancel button. The tour's own shortcuts ignore a key it sent, so Escape does not end the tour. Enter in a single-line field of a form then submits the form, unless a handler prevented the keydown. Escape and Tab change no data and run in any tour; Enter counts as a write, so without a write policy it needs `readSafe: true`, and a forbidden-write name on the target is refused. A sent Tab does not move the focus; only the page's own Tab handlers see it.
 - Both change data: in a tour that writes nothing they run only with `readSafe: true`, and a control, item text or switch named as a forbidden write is refused under every write policy.
 
 ### Forbidden actions

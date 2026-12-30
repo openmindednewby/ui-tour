@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { followLayout } from '../dom/followLayout';
 import { isPersonEvent } from '../dom/isPersonEvent';
 import { isTextEntry, keyTargetOf, usesKey } from '../dom/keyTargets';
+import { isTourKey } from '../dom/pressKey';
 import { isCaptionBlocked } from '../dom/tabStops';
 import { isFocusedByTour, releaseTourFocus } from '../dom/tourFocus';
 import { StepPhase } from '../enums/StepPhase';
@@ -52,6 +53,7 @@ export function useTourKeys(controls: TourControls, rules: KeyRules): void {
     let taken: string | null = null;
     const onKey = (event: KeyboardEvent): void => {
       taken = null;
+      if (isTourKey(event)) return;
       if (isEditing(event)) releaseTourFocus();
       if (belongsToPage(event, keyTargetOf(event), rulesRef.current, controlsRef.current.pickerOpen)) return;
       if (!handleTourKey(event.key, controlsRef.current, rulesRef.current.nextBlocked)) return;

@@ -2,6 +2,7 @@ import { targetKey } from './engine/targetKey';
 import { waitsForUser } from './engine/waitsForUser';
 import { StepAction } from './enums/StepAction';
 import { ToggleState } from './enums/ToggleState';
+import { pressKeyOf } from './dom/pressKey';
 import type { StepTarget, Tour, TourStep } from './types';
 
 export interface TourValidation {
@@ -41,6 +42,7 @@ function pickToggleErrors(where: string, step: TourStep, needsValue: boolean): s
   const errors: string[] = [];
   if (needsValue && step.action === StepAction.PickText && (step.value ?? '').trim() === '') errors.push(`${where}: pickText step needs the item text`);
   if (needsValue && step.action === StepAction.Toggle && !TOGGLE_VALUES.includes((step.value ?? '').trim().toLowerCase())) errors.push(`${where}: toggle step needs value "on" or "off"`);
+  if (needsValue && step.action === StepAction.Press && pressKeyOf(step.value) === null) errors.push(`${where}: press step needs value "Escape", "Enter" or "Tab"`);
   if (step.ignoreCase !== undefined && step.action !== StepAction.PickText) errors.push(`${where}: ignoreCase is only for a pickText step`);
   return errors;
 }

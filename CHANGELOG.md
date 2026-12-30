@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.26.0
+
+- `StepAction.Press` with `value` `PressKey.Escape`, `Enter` or `Tab` (new export `PressKey`): sends the key to the focused element inside the target, else to the target, so a tour can close a menu or dialog without a Cancel button. Enter in a single-line form field submits the form unless the keydown was prevented.
+- Escape and Tab are read-safe. Enter is a write: with no write policy it needs `readSafe: true`; a forbidden-write name on the target is refused.
+- A key the tour sends never triggers its own shortcuts: an Escape step does not end the tour.
+- `validateTours` reports a `Press` step whose value is not Escape, Enter or Tab.
+
 ## 1.25.0
 
 - `StepAction.PickText`: opens the target menu, or reads the target list, and clicks the item whose trimmed text equals `value`; `ignoreCase: true` on the step ignores letter case. No matching item fails the step as a missing target.
