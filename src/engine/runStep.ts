@@ -15,6 +15,7 @@ import type { StepRules } from './actRules';
 import { guardedAct, guardedPress, pressPoint, waitForPage } from './guardedAct';
 import { waitsForUser } from './waitsForUser';
 import { pickText, toggle } from './pickAndToggle';
+import { press } from './pressStep';
 import type { Point, TourStep, TourTiming, TourVars } from '../types';
 
 export interface StepRunContext {
@@ -137,6 +138,7 @@ async function perform(context: StepRunContext, node: Element): Promise<StepOutc
   if (step.action === StepAction.Select) return select(context, node);
   if (step.action === StepAction.PickText) return pickText(context, node);
   if (step.action === StepAction.Toggle) return toggle(context, node);
+  if (step.action === StepAction.Press) return press(context, node);
   return step.action === StepAction.Click ? click(context, node) : ready(node, false);
 }
 

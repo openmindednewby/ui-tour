@@ -26,7 +26,7 @@ export interface TourStep {
   wait?: number;
   creates?: boolean;
   cleanup?: boolean;
-  /** Opt-in: this select changes no data (a filter, a sort), so it may run in a tour that writes nothing. */
+  /** Opt-in: this select, pick, toggle or Enter press changes no data, so it may run in a tour that writes nothing. */
   readSafe?: boolean;
   /** Only on a `PickText` step: match the item text without regard to letter case. */
   ignoreCase?: boolean;

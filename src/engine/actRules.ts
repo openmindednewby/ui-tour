@@ -3,6 +3,7 @@ import { isForbiddenWrite } from '../dom/forbidden';
 import { isButtonOrLink, isCheckable, isControl, isFocusableContainer } from '../dom/landing';
 import { namesOf, ownLabel, spokenName } from '../dom/names';
 import { substitute } from '../dom/text';
+import { PressKey } from '../enums/PressKey';
 import { StepAction } from '../enums/StepAction';
 import { StepOutcomeKind } from '../enums/StepOutcomeKind';
 import { WritePolicy } from '../enums/WritePolicy';
@@ -58,6 +59,7 @@ function mayChange(context: StepRunContext, { step, writePolicy }: StepRules, no
 function ownNameBlocks(context: StepRunContext, rules: StepRules, target: Element, landing: Element): boolean {
   if (rules.step.action === StepAction.Select) return !maySelect(context, rules, target);
   if (rules.step.action === StepAction.PickText || rules.step.action === StepAction.Toggle) return !mayChange(context, rules, target);
+  if (rules.step.action === StepAction.Press) return rules.step.value?.trim() === PressKey.Enter && !mayChange(context, rules, target);
   if (rules.step.action !== StepAction.Click) return false;
   if (isButtonOrLink(target) && spokenName(target) === '') return true;
   return !(isCheckable(landing) && !isControl(target)) && isWrite(target, rules);
