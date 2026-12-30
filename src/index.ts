@@ -15,6 +15,7 @@ export { ALL_TOUR_MODES, DEFAULT_TIMING, NO_FEATURES } from './constants';
 export { fontStack } from './fontStack';
 export { TourMode } from './enums/TourMode';
 export { StepAction } from './enums/StepAction';
+export { ToggleState } from './enums/ToggleState';
 export { WritePolicy } from './enums/WritePolicy';
 export { TargetRole } from './enums/TargetRole';
 export { TourEventType } from './enums/TourEventType';

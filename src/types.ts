@@ -28,6 +28,8 @@ export interface TourStep {
   cleanup?: boolean;
   /** Opt-in: this select changes no data (a filter, a sort), so it may run in a tour that writes nothing. */
   readSafe?: boolean;
+  /** Only on a `PickText` step: match the item text without regard to letter case. */
+  ignoreCase?: boolean;
   /** Opt-in: only the person acts on this step, in every mode and whatever the write flags say. */
   waitForUser?: boolean;
 }

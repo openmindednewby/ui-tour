@@ -146,16 +146,23 @@ import { TOURS } from '../tours';
 |---|---|
 | `target` | A testID (`open-payees`) or `{ role, name, nth?, exact?, within? }` |
 | `text` | Translation key of the caption text; `{name}` placeholders come from `vars` |
-| `action` | `StepAction.Click`, `Type` (needs `value`), `Upload` (needs a URL `value`, `{var}` filled) or `None` |
+| `action` | `StepAction.Click`, `Type` (needs `value`), `Upload` (needs a URL `value`, `{var}` filled), `Select`, `PickText` (needs the item text as `value`), `Toggle` (needs `value` `ToggleState.On` or `Off`) or `None` |
+| `ignoreCase?` | Only on a `PickText` step: the item text matches without regard to letter case |
 | `route?` | Navigates there first; `{name}` placeholders come from `vars` (`/t/{tenantSlug}/register`) |
 | `waitForUser?` | The tour never acts here; it waits for the person (see above) |
 | `optional?` | Skipped when the target is absent |
 | `wait?` | Extra wait in ms before the step |
-| `readSafe?` | Only on a `Select` step: states that the control changes no data (a filter, a sort), so Show and Auto may run it in a tour that writes nothing. Without it such a select is refused; a control name or option value that starts with a write verb stays refused |
+| `readSafe?` | Only on a `Select`, `PickText` or `Toggle` step: states that the control changes no data (a filter, a sort), so Show and Auto may run it in a tour that writes nothing. Without it such a select is refused; a control name or option value that starts with a write verb stays refused |
+
+### Pick by text and toggle
+
+- `PickText`: when the target is or holds a menu trigger (`aria-haspopup`), the tour opens it and clicks the menu item (`option`, `menuitem`, `menuitemradio`, `menuitemcheckbox`) whose text, with spaces trimmed and runs of spaces made one, equals `value`. Otherwise the target is a list and the tour clicks the innermost item in it (`li`, `button`, a link, `listitem`, `tab`, `option`, `menuitem`) that shows that text. `ignoreCase: true` ignores letter case. When no item matches within the wait, the step fails as a missing target.
+- `Toggle`: the target is, or holds, a checkbox, radio, `role="switch"` / `checkbox` with `aria-checked`, or a button with `aria-pressed`. The tour clicks it only when it is not yet in the state `value` names, so a second run changes nothing. A target that shows no on/off state fails as a missing target.
+- Both change data: in a tour that writes nothing they run only with `readSafe: true`, and a control, item text or switch named as a forbidden write is refused under every write policy.
 
 ### Forbidden actions
 
-These rules hold for click, type, select and upload. They are checked on the live element when the target is found and again right before the action, with the `allowWrites` and `testTenant` the app passes then; typing checks them before every letter. When a rule does not hold, the step is refused and the tour looks for no other place to press.
+These rules hold for click, type, select, pick-text, toggle and upload. They are checked on the live element when the target is found and again right before the action, with the `allowWrites` and `testTenant` the app passes then; typing checks them before every letter. When a rule does not hold, the step is refused and the tour looks for no other place to press.
 
 - **Waiting steps win.** The tour never acts on an element that is, holds or sits inside the target of any `waitForUser` step of the tour, however each step names it (test id, role and name, text). A `<label>` and its control count as one element. `nth` and visibility are ignored here, so every element of that name is kept free, also when the person goes Back. `validateTours` rejects an acting step with the same target as a waiting step; two different keys for one element are only found while the tour runs.
 - **Only the running tour counts.** The waiting rule looks at the steps of the tour that is running, in its own `TourProvider`. It does not know the `waitForUser` steps of another tour, or of a second provider on the page. Every tour that shows such a button needs its own waiting step for it, or must not click it.

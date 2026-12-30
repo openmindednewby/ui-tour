@@ -1,6 +1,7 @@
 import { targetKey } from './engine/targetKey';
 import { waitsForUser } from './engine/waitsForUser';
 import { StepAction } from './enums/StepAction';
+import { ToggleState } from './enums/ToggleState';
 import type { StepTarget, Tour, TourStep } from './types';
 
 export interface TourValidation {
@@ -15,7 +16,7 @@ function hasTarget(target: StepTarget | undefined | null): boolean {
 }
 
 const STEP_KEY_LIST: Readonly<Record<keyof TourStep, true>> = {
-  route: true, target: true, text: true, action: true, value: true, optional: true, wait: true, creates: true, cleanup: true, readSafe: true, waitForUser: true,
+  route: true, target: true, text: true, action: true, value: true, optional: true, wait: true, creates: true, cleanup: true, readSafe: true, waitForUser: true, ignoreCase: true,
 };
 const STEP_KEYS: ReadonlySet<string> = new Set(Object.keys(STEP_KEY_LIST));
 const USER_ACTIONS: readonly StepAction[] = [StepAction.Click, StepAction.Type, StepAction.Upload, StepAction.Select];
@@ -34,6 +35,16 @@ function sharedTargetErrors(tourId: string, steps: readonly TourStep[]): string[
   });
 }
 
+const TOGGLE_VALUES: readonly string[] = [ToggleState.On, ToggleState.Off];
+
+function pickToggleErrors(where: string, step: TourStep, needsValue: boolean): string[] {
+  const errors: string[] = [];
+  if (needsValue && step.action === StepAction.PickText && (step.value ?? '').trim() === '') errors.push(`${where}: pickText step needs the item text`);
+  if (needsValue && step.action === StepAction.Toggle && !TOGGLE_VALUES.includes((step.value ?? '').trim().toLowerCase())) errors.push(`${where}: toggle step needs value "on" or "off"`);
+  if (step.ignoreCase !== undefined && step.action !== StepAction.PickText) errors.push(`${where}: ignoreCase is only for a pickText step`);
+  return errors;
+}
+
 function stepErrors(tourId: string, index: number, step: TourStep): string[] {
   const where = `tour ${tourId} step ${index + 1}`;
   const errors: string[] = [];
@@ -43,7 +54,7 @@ function stepErrors(tourId: string, index: number, step: TourStep): string[] {
   if (needsValue && step.action === StepAction.Type && (step.value ?? '') === '') errors.push(`${where}: type step needs a value`);
   if (needsValue && step.action === StepAction.Select && (step.value ?? '').trim() === '') errors.push(`${where}: select step needs an option value`);
   if (needsValue && step.action === StepAction.Upload && (step.value ?? '').trim() === '') errors.push(`${where}: upload step needs a url value`);
-  errors.push(...waitErrors(where, step));
+  errors.push(...pickToggleErrors(where, step, needsValue), ...waitErrors(where, step));
   Object.keys(step).filter((key) => !STEP_KEYS.has(key)).forEach((key) => errors.push(`${where}: unknown key "${key}"`));
   return errors;
 }
