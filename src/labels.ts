@@ -24,6 +24,8 @@ export interface TourLabels {
   pause?: string;
   resume?: string;
   waitingForUser?: string;
+  searchLabel?: string;
+  noMatch?: string;
   guideHint: string;
   continueHint: string;
   offerTitle: string;
@@ -60,6 +62,8 @@ export const defaultTourLabels: FilledTourLabels = {
   pause: 'Pause',
   resume: 'Continue',
   waitingForUser: 'Waiting for you',
+  searchLabel: 'Search tours',
+  noMatch: 'No tour matches "{{p1}}"',
   guideHint: 'Click the highlighted item, or press Next',
   continueHint: 'Press Next to continue',
   offerTitle: 'Take a 1-minute tour',

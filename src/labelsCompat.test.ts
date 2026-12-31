@@ -13,6 +13,6 @@ describe('TourLabels', () => {
 
     const filled = Object.entries(labels).filter(([, value]) => value !== '');
 
-    expect(Object.fromEntries(filled)).toEqual({ pause: 'Pause', resume: 'Continue', waitingForUser: 'Waiting for you' });
+    expect(Object.fromEntries(filled)).toEqual({ pause: 'Pause', resume: 'Continue', waitingForUser: 'Waiting for you', searchLabel: 'Search tours', noMatch: 'No tour matches "{{p1}}"' });
   });
 });

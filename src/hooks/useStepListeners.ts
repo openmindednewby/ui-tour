@@ -20,7 +20,7 @@ export interface KeyRules {
 
 function belongsToPage({ key }: KeyboardEvent, target: EventTarget | null, rules: KeyRules, pickerOpen: boolean): boolean {
   if (!SHORTCUTS.has(key)) return false;
-  if (pickerOpen) return key === ' ' && usesKey(target, key);
+  if (pickerOpen) return (key === ' ' && usesKey(target, key)) || (key !== 'Escape' && key !== 'F2' && isTextEntry(target));
   if (key === 'Escape' && isCaptionBlocked()) return false;
   if (rules.isPersonsTarget(target) || (rules.fieldKeys && isTextEntry(target))) return true;
   return !isFocusedByTour(target) && usesKey(target, key);

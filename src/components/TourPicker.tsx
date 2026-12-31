@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ReactElement } from 'react';
+import type { FormEvent, ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { useTour } from '../context/TourContext';
-import { backdropStyle, mutedStyle, panelStyle, titleStyle } from './panelStyles';
+import { formatLabel } from '../labels';
+import { filterTours } from './filterTours';
+import { backdropStyle, mutedStyle, panelStyle, searchInputStyle, titleStyle } from './panelStyles';
 import { groupTours, PickerGroup } from './PickerGroup';
 import { TourButton } from './TourButton';
 
@@ -13,16 +15,26 @@ function toggled(set: ReadonlySet<string>, key: string): Set<string> {
   return next;
 }
 
-/** Tour list grouped by category; opens from `openPicker()` or F2, focus lands on the first tour. */
+/** Tour list grouped by category with a search field; opens from `openPicker()` or F2, focus lands on the search. */
 export function TourPicker(): ReactElement | null {
-  const { pickerOpen, closePicker, tours, theme, labels } = useTour();
-  const groups = useMemo(() => groupTours(tours), [tours]);
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set(groups.slice(0, 1).map((group) => group.category)));
-  const firstRef = useRef<HTMLButtonElement>(null);
+  const { pickerOpen, closePicker, tours, theme, labels, modes, start } = useTour();
+  const [query, setQuery] = useState('');
+  const matches = useMemo(() => filterTours(tours, query), [tours, query]);
+  const groups = useMemo(() => groupTours(matches), [matches]);
+  const searching = query.trim() !== '';
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set(groupTours(tours).slice(0, 1).map((group) => group.category)));
+  const searchRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (pickerOpen) firstRef.current?.focus();
+    if (pickerOpen) searchRef.current?.focus();
+    else setQuery('');
   }, [pickerOpen]);
   if (!pickerOpen || typeof document === 'undefined') return null;
+  const startFirstMatch = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+    const first = matches[0];
+    const firstMode = modes[0];
+    if (first !== undefined && firstMode !== undefined) start(first.id, firstMode);
+  };
   return createPortal(
     <div
       data-tour-overlay=""
@@ -35,14 +47,23 @@ export function TourPicker(): ReactElement | null {
       <div role="dialog" aria-modal="true" aria-label={labels.pickerTitle} data-testid="tour-picker" style={panelStyle(theme)}>
         <h2 style={titleStyle(theme)}>{labels.pickerTitle}</h2>
         <p style={mutedStyle(theme)}>{labels.pickerIntro}</p>
-        {groups.map((group, index) => (
-          <PickerGroup
-            key={group.category}
-            group={group}
-            expanded={expanded.has(group.category)}
-            onToggle={() => setExpanded(toggled(expanded, group.category))}
-            firstButtonRef={index === 0 ? firstRef : undefined}
+        <form role="search" onSubmit={startFirstMatch}>
+          <input
+            ref={searchRef}
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            aria-label={labels.searchLabel}
+            placeholder={labels.searchLabel}
+            data-testid="tour-picker-search"
+            style={searchInputStyle(theme)}
           />
+        </form>
+        {groups.length === 0 ? (
+          <p role="status" data-testid="tour-picker-empty" style={{ ...mutedStyle(theme), marginTop: 12 }}>{formatLabel(labels.noMatch, query.trim())}</p>
+        ) : null}
+        {groups.map((group) => (
+          <PickerGroup key={group.category} group={group} expanded={searching || expanded.has(group.category)} onToggle={() => setExpanded(toggled(expanded, group.category))} />
         ))}
         <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 12 }}>
           <TourButton label={labels.close} onPress={closePicker} theme={theme} testID="tour-picker-close" />

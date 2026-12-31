@@ -1,4 +1,4 @@
-import type { ReactElement, Ref } from 'react';
+import type { ReactElement } from 'react';
 import { useTour } from '../context/TourContext';
 import { TourMode } from '../enums/TourMode';
 import { formatLabel } from '../labels';
@@ -29,10 +29,9 @@ function modeLabel(labels: TourLabels, mode: TourMode): string {
 
 interface PickerRowProps {
   tour: Tour;
-  firstButtonRef?: Ref<HTMLButtonElement>;
 }
 
-function PickerRow({ tour, firstButtonRef }: PickerRowProps): ReactElement {
+function PickerRow({ tour }: PickerRowProps): ReactElement {
   const { theme, labels, modes, start } = useTour();
   return (
     <div data-testid={`tour-row-${tour.id}`} style={tourRowStyle(theme)}>
@@ -42,7 +41,7 @@ function PickerRow({ tour, firstButtonRef }: PickerRowProps): ReactElement {
         <small style={mutedStyle(theme)}>{formatLabel(labels.stepCount, tour.steps.length)}</small>
       </span>
       {modes.map((mode, index) => (
-        <TourButton key={mode} label={modeLabel(labels, mode)} onPress={() => start(tour.id, mode)} theme={theme} testID={`tour-start-${tour.id}-${mode}`} buttonRef={index === 0 ? firstButtonRef : undefined} primary={index === 0} />
+        <TourButton key={mode} label={modeLabel(labels, mode)} onPress={() => start(tour.id, mode)} theme={theme} testID={`tour-start-${tour.id}-${mode}`} primary={index === 0} />
       ))}
     </div>
   );
@@ -52,17 +51,16 @@ export interface PickerGroupProps {
   group: TourGroup;
   expanded: boolean;
   onToggle: () => void;
-  firstButtonRef?: Ref<HTMLButtonElement>;
 }
 
-export function PickerGroup({ group, expanded, onToggle, firstButtonRef }: PickerGroupProps): ReactElement {
+export function PickerGroup({ group, expanded, onToggle }: PickerGroupProps): ReactElement {
   const { theme, labels } = useTour();
   return (
     <section>
       <button type="button" aria-expanded={expanded} data-testid={`tour-group-${group.category}`} style={groupButtonStyle(theme)} onClick={onToggle}>
         {formatLabel(labels.groupTitle, group.category, group.tours.length)}
       </button>
-      {expanded ? group.tours.map((tour, index) => <PickerRow key={tour.id} tour={tour} firstButtonRef={index === 0 ? firstButtonRef : undefined} />) : null}
+      {expanded ? group.tours.map((tour) => <PickerRow key={tour.id} tour={tour} />) : null}
     </section>
   );
 }

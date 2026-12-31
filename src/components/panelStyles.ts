@@ -53,6 +53,23 @@ export function groupButtonStyle(theme: TourTheme): CSSProperties {
   };
 }
 
+export function searchInputStyle(theme: TourTheme): CSSProperties {
+  return {
+    display: 'block',
+    width: '100%',
+    minHeight: MIN_HIT,
+    boxSizing: 'border-box',
+    marginTop: 12,
+    padding: '8px 12px',
+    background: theme.surface,
+    color: theme.onSurface,
+    border: `1px solid ${theme.divider}`,
+    borderRadius: theme.radius,
+    fontFamily: fontStack(theme.fontFamily),
+    fontSize: 16,
+  };
+}
+
 export function tourRowStyle(theme: TourTheme): CSSProperties {
   return { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '10px 0', borderTop: `1px solid ${theme.divider}` };
 }
