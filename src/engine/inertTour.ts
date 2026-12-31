@@ -28,6 +28,8 @@ export function inertTour(tours: readonly Tour[], theme: TourTheme, labels?: Par
     labels: { ...defaultTourLabels, ...labels },
     modes,
     user: null,
+    allowWrites: false,
+    testTenant: false,
     vars: {},
     view: IDLE_VIEW,
     cursor: null,

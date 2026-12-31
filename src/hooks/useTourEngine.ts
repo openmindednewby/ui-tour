@@ -64,6 +64,8 @@ export function useTourEngine(options: TourEngineOptions): TourContextValue {
     features,
     waitingForUser,
     user: options.user,
+    allowWrites: options.allowWrites,
+    testTenant: options.testTenant,
     vars: options.vars,
     view: runner.view,
     cursor: runner.cursor,

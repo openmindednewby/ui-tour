@@ -1,4 +1,5 @@
-import type { TourMode } from '../enums/TourMode';
+import { TourMode } from '../enums/TourMode';
+import { WritePolicy } from '../enums/WritePolicy';
 import type { Tour } from '../types';
 
 export const TOUR_LINK_PARAM = 'tour';
@@ -26,4 +27,12 @@ export function withoutTourLink(pathname: string, search: string, hash: string):
   params.delete(TOUR_LINK_MODE_PARAM);
   const rest = params.toString();
   return `${pathname}${rest === '' ? '' : `?${rest}`}${hash}`;
+}
+
+const LINK_FALLBACK_MODES: readonly TourMode[] = [TourMode.Guide, TourMode.Show];
+
+/** The mode a link may start in: Auto only for a tour that writes nothing, else Guide or Show if offered; null when none is safe. */
+export function safeLinkMode(mode: TourMode, policy: WritePolicy, modes: readonly TourMode[]): TourMode | null {
+  if (mode !== TourMode.Auto || policy === WritePolicy.None) return mode;
+  return LINK_FALLBACK_MODES.find((fallback) => modes.includes(fallback)) ?? null;
 }

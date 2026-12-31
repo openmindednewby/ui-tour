@@ -10,6 +10,8 @@ export interface TourContextValue extends TourControls {
   labels: FilledTourLabels;
   modes: readonly TourMode[];
   user: TourUser | null;
+  allowWrites: boolean;
+  testTenant: boolean;
   vars: TourVars;
   view: StepView;
   cursor: Point | null;
