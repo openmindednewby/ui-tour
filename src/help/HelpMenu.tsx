@@ -5,6 +5,7 @@ import { Modal, Pressable, Text, View, useWindowDimensions } from 'react-native'
 import { MENU_MIN, onboardingStyles as s } from './helpOnboardingStyles';
 import { menuAnchor, type MenuAnchor } from './menuAnchor';
 import { revealStyle } from './menuReveal';
+import { useAfterDismiss } from './useAfterDismiss';
 import { useFocusOnShow } from './useFocusOnShow';
 
 import type { HelpMenuItem } from './helpOnboardingTypes';
@@ -31,6 +32,7 @@ export const HelpMenu = ({ label, hint, items, theme, triggerColor, testID = 'he
     setAnchor(null);
   };
   const first = useFocusOnShow(open);
+  const afterDismiss = useAfterDismiss();
   const hidden = revealStyle(anchor !== null);
   const openMenu = (): void => {
     setOpen(true);
@@ -46,7 +48,7 @@ export const HelpMenu = ({ label, hint, items, theme, triggerColor, testID = 'he
       <Pressable accessibilityHint={hint} accessibilityLabel={label} accessibilityRole="button" aria-expanded={open} aria-haspopup="menu" ref={trigger} style={s.trigger} testID={`${testID}-trigger`} onPress={openMenu}>
         <Text style={[s.label, font, { color: triggerColor ?? theme.onSurface }]}>{label}</Text>
       </Pressable>
-      <Modal transparent animationType="none" visible={open} onRequestClose={close}>
+      <Modal transparent animationType="none" visible={open} onDismiss={afterDismiss.onDismiss} onRequestClose={close}>
         <Pressable accessibilityHint={hint} accessibilityLabel={label} style={s.fill} testID={`${testID}-outside`} onPress={close} />
         <View accessibilityRole="menu" pointerEvents={hidden === null ? 'auto' : 'none'} style={[s.menu, anchor, { backgroundColor: theme.surface, borderColor: theme.divider, borderRadius: theme.radius }, hidden]} testID={testID}>
           {items.map((item, at) => (
@@ -59,8 +61,8 @@ export const HelpMenu = ({ label, hint, items, theme, triggerColor, testID = 'he
               style={s.menuItem}
               testID={`${testID}-item-${item.id}`}
               onPress={(): void => {
+                afterDismiss.schedule(item.onPress);
                 close();
-                item.onPress();
               }}
             >
               <Text style={[s.label, font, { color: theme.onSurface }]}>{item.label}</Text>
