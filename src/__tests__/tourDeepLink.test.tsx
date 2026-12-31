@@ -1,0 +1,95 @@
+import { render } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { TourDeepLink } from '../components/TourDeepLink';
+import { TourProvider } from '../components/TourProvider';
+import { TourEventType } from '../enums/TourEventType';
+import { TourMode } from '../enums/TourMode';
+import type { TourEvent, TourUser } from '../types';
+import { fastTiming, testTheme, testTours } from './harness';
+
+const SIGNED_IN: TourUser = { id: 'u-link' };
+const rootPath = (): string => '/';
+const ignoreRoute = (_route: string): void => undefined;
+
+function tree(user: TourUser | null, onEvent: (event: TourEvent) => void, modes?: readonly TourMode[]): ReactElement {
+  return (
+    <TourProvider tours={testTours} navigate={ignoreRoute} getPathname={rootPath} theme={testTheme} timing={fastTiming} user={user} onEvent={onEvent} modes={modes}>
+      <TourDeepLink />
+    </TourProvider>
+  );
+}
+
+function starts(onEvent: jest.Mock): unknown[] {
+  return onEvent.mock.calls.map(([event]) => event).filter((event: TourEvent) => event.type === TourEventType.Start);
+}
+
+describe('TourDeepLink', () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    window.history.pushState({}, '', '/');
+  });
+
+  it('with ?tour=<id>&mode=auto and a signed-in user, starts that tour in auto', () => {
+    window.history.pushState({}, '', '/applicants?tour=danger&mode=auto');
+    const onEvent = jest.fn();
+
+    render(tree(SIGNED_IN, onEvent));
+
+    expect(starts(onEvent)).toEqual([{ type: TourEventType.Start, tourId: 'danger', mode: TourMode.Auto }]);
+  });
+
+  it('with ?tour=<id> and no mode, starts that tour in the first offered mode', () => {
+    window.history.pushState({}, '', '/?tour=danger');
+    const onEvent = jest.fn();
+
+    render(tree(SIGNED_IN, onEvent, [TourMode.Show, TourMode.Auto]));
+
+    expect(starts(onEvent)).toEqual([{ type: TourEventType.Start, tourId: 'danger', mode: TourMode.Show }]);
+  });
+
+  it('with a mode the app does not offer, starts in the first offered mode', () => {
+    window.history.pushState({}, '', '/?tour=danger&mode=auto');
+    const onEvent = jest.fn();
+
+    render(tree(SIGNED_IN, onEvent, [TourMode.Guide]));
+
+    expect(starts(onEvent)).toEqual([{ type: TourEventType.Start, tourId: 'danger', mode: TourMode.Guide }]);
+  });
+
+  it('before sign-in, waits and starts the tour once the user signs in', () => {
+    window.history.pushState({}, '', '/?tour=danger&mode=auto');
+    const onEvent = jest.fn();
+    const view = render(tree(null, onEvent));
+    const beforeSignIn = starts(onEvent).length;
+
+    view.rerender(tree(SIGNED_IN, onEvent));
+
+    expect(beforeSignIn).toBe(0);
+    expect(starts(onEvent)).toEqual([{ type: TourEventType.Start, tourId: 'danger', mode: TourMode.Auto }]);
+  });
+
+  it('with an unknown tour id, starts nothing and keeps the URL', () => {
+    window.history.pushState({}, '', '/?tour=pick');
+    const onEvent = jest.fn();
+
+    render(tree(SIGNED_IN, onEvent));
+
+    expect(starts(onEvent)).toEqual([]);
+    expect(window.location.search).toBe('?tour=pick');
+  });
+
+  it('after starting, removes tour and mode from the URL and keeps the other parameters', () => {
+    window.history.pushState({}, '', '/applicants?waiting=review&tour=danger&mode=auto');
+    const onEvent = jest.fn();
+    const view = render(tree(SIGNED_IN, onEvent));
+
+    view.rerender(tree({ id: 'u-other' }, onEvent));
+
+    expect(window.location.pathname + window.location.search).toBe('/applicants?waiting=review');
+    expect(starts(onEvent)).toHaveLength(1);
+  });
+});
