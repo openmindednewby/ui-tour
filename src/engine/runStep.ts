@@ -142,9 +142,14 @@ async function perform(context: StepRunContext, node: Element): Promise<StepOutc
   return step.action === StepAction.Click ? click(context, node) : ready(node, false);
 }
 
-/** True when the current location is the step route; a route without a query ignores the location's query. */
+function withoutEndSlash(address: string): string {
+  return address.replace(/(.)\/(?=\?|$)/, '$1');
+}
+
+/** True when the location is the step route; an end slash never counts, nor a query the route does not name. */
 export function isOnRoute(current: string, route: string): boolean {
-  return route.includes('?') ? current === route : current.split('?')[0] === route;
+  const address = route.includes('?') ? current : current.split('?')[0] ?? '';
+  return withoutEndSlash(address) === withoutEndSlash(route);
 }
 
 export async function runStep(context: StepRunContext): Promise<StepOutcome> {

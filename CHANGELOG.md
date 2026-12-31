@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- A step route and the address count as the same page when only a slash at the end differs (`/help` and `/help/`). A server that adds the slash no longer makes the tour open the page again.
+
 ## 1.26.0
 
 - `StepAction.Press` with `value` `PressKey.Escape`, `Enter` or `Tab` (new export `PressKey`): sends the key to the focused element inside the target, else to the target, so a tour can close a menu or dialog without a Cancel button. Enter in a single-line form field submits the form unless the keydown was prevented.

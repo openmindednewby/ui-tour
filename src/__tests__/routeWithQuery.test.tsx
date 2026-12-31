@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { TourProvider } from '../components/TourProvider';
 import { StepAction } from '../enums/StepAction';
 import { TourMode } from '../enums/TourMode';
+import { isOnRoute } from '../engine/runStep';
 import { SESSION_KEY } from '../engine/tourSession';
 import type { Tour } from '../types';
 import { fastTiming, testTheme } from './harness';
@@ -39,5 +40,24 @@ describe('TourProvider default getPathname', () => {
 
     expect(await screen.findByTestId('tour-caption')).toHaveAttribute('data-tour-id', 'case-list');
     expect(navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe('isOnRoute', () => {
+  it.each([
+    ['/help/', '/help', true],
+    ['/help', '/help/', true],
+    ['/', '/', true],
+    ['/', '/help', false],
+    ['/help/', '/', false],
+    ['/helpers/', '/help', false],
+    ['/help/?page=payees', '/help', true],
+    ['/cases/?status=Draft', '/cases?status=Draft', true],
+    ['/cases/', '/cases?status=Draft', false],
+    ['/cases/?status=Draft', '/cases?status=Closed', false],
+  ])('for the address %s and the route %s, says %s', (address, route, expected) => {
+    const isThere = isOnRoute(address, route);
+
+    expect(isThere).toBe(expected);
   });
 });
