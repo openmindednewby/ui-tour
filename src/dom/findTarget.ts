@@ -188,8 +188,8 @@ export function findTarget(target: StepTarget, vars: TourVars = {}): Element | n
     const nodes = Array.from(document.querySelectorAll(`[data-testid="${escapeQuotes(target)}"]`));
     return nodes.find(usable) ?? null;
   }
-  const root = target.within !== undefined ? document.querySelector(target.within) : document.body;
-  if (root === null) return null;
+  const roots = target.within !== undefined ? Array.from(document.querySelectorAll(target.within)) : [document.body];
   const want = wantedName(target, vars);
-  return target.role === TargetRole.Text ? findText(root, want) : findByRole(root, target, want);
+  const findIn = (root: Element): Element | null => (target.role === TargetRole.Text ? findText(root, want) : findByRole(root, target, want));
+  return roots.reduce<Element | null>((found, root) => found ?? findIn(root), null);
 }

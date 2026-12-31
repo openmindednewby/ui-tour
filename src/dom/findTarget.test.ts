@@ -69,4 +69,22 @@ describe('findTarget', () => {
 
     expect(node?.getAttribute('aria-label')).toBe('Pay Demo Payee 10:30');
   });
+
+  it('with a text role whose first within root is hidden, finds the text in the next visible root', () => {
+    document.body.innerHTML = '<div class="pill"><span style="display:none">In review</span></div><div class="pill"><span>In review</span></div>';
+    const target = { role: TargetRole.Text, name: /Pending|In review/, within: '.pill' };
+
+    const node = findTarget(target);
+
+    expect(node).toBe(document.querySelectorAll('.pill span')[1]);
+  });
+
+  it('with a role whose first within root has no match, finds it in a later root', () => {
+    document.body.innerHTML = '<div class="row"><button>Other</button></div><div class="row"><button>Open</button></div>';
+    const target = { role: TargetRole.Button, name: 'Open', within: '.row' };
+
+    const node = findTarget(target);
+
+    expect(node?.textContent).toBe('Open');
+  });
 });
