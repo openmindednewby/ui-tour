@@ -35,6 +35,13 @@ export interface StepRunContext {
   onActed?: () => void;
   onTarget?: (node: Element) => void;
   onRemember?: (name: string, value: string) => void;
+  remembered?: TourVars;
+}
+
+/** Variables for an address: host vars as given, remembered values URI-encoded; a host var always wins. */
+export function addressVars(context: Pick<StepRunContext, 'vars' | 'remembered'>): TourVars {
+  const encoded = Object.fromEntries(Object.entries(context.remembered ?? {}).map(([key, value]) => [key, value === undefined ? undefined : encodeURIComponent(value)]));
+  return { ...encoded, ...context.vars };
 }
 
 export type StepOutcome =
@@ -56,7 +63,7 @@ function upload(context: StepRunContext, node: Element): Promise<StepOutcome> {
   return guardedAct(context, node, {
     prepare: async () => {
       await context.moveCursor(centreOf(node));
-      if (!context.isCancelled()) file = await fetchUpload(substitute(context.step.value ?? '', context.vars), context.fetchFile);
+      if (!context.isCancelled()) file = await fetchUpload(substitute(context.step.value ?? '', addressVars(context)), context.fetchFile);
     },
     act: (live) => {
       const input = fileInputOf(live);
@@ -165,7 +172,7 @@ export function isOnRoute(current: string, route: string): boolean {
 
 export async function runStep(context: StepRunContext): Promise<StepOutcome> {
   const { step } = context;
-  const route = step.route === undefined ? undefined : substitute(step.route, context.vars);
+  const route = step.route === undefined ? undefined : substitute(step.route, addressVars(context));
   if (route !== undefined && !isOnRoute(context.getPathname(), route)) context.navigate(route);
   const node = await waitForTarget(step.target, context.vars, step.wait ?? context.timing.waitMs, context.isCancelled);
   if (context.isCancelled()) return CANCELLED;

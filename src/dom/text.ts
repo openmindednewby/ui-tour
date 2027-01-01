@@ -13,6 +13,20 @@ export function substitute(text: string, vars: TourVars): string {
   return text.replace(VARIABLE, (match: string, key: string) => vars[key] ?? match);
 }
 
+const CSS_UNSAFE = /[^\w-]/g;
+const BACKSLASH = String.fromCharCode(92);
+
+/** Escapes a value for a CSS selector, so a variable can never close a quote or add a selector. */
+export function cssEscape(value: string): string {
+  return value.replace(CSS_UNSAFE, (char: string) => `${BACKSLASH}${(char.codePointAt(0) ?? 0).toString(16)} `);
+}
+
+/** Fills `{name}` with each value CSS-escaped; the author's template is kept as written. */
+export function substituteInSelector(text: string, vars: TourVars): string {
+  const escaped = Object.fromEntries(Object.entries(vars).map(([key, value]) => [key, value === undefined ? undefined : cssEscape(value)]));
+  return substitute(text, escaped);
+}
+
 export function escapeQuotes(value: string): string {
   return value.replace(QUOTE_OR_SLASH, '\\$&');
 }

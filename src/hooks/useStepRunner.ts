@@ -77,7 +77,7 @@ export function useStepRunner(options: StepRunnerOptions): StepRunner {
     if (node?.isConnected === true) setView((current) => withRect(current, rectOf(node)));
   }, []);
 
-  const varsOf = useCallback((): TourVars => ({ ...optionsRef.current.vars, ...remembered.current.vars }), []);
+  const varsOf = useCallback((): TourVars => ({ ...remembered.current.vars, ...optionsRef.current.vars }), []);
 
   useEffect(() => {
     nodeRef.current = null;
@@ -118,6 +118,7 @@ export function useStepRunner(options: StepRunnerOptions): StepRunner {
       step,
       mode: active.mode,
       vars: varsOf(),
+      remembered: remembered.current.vars,
       timing: latest.timing,
       writePolicy,
       currentRules: () => rulesOf(optionsRef.current, active),

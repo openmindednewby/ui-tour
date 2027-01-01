@@ -2,10 +2,14 @@ import { TargetRole } from '../enums/TargetRole';
 import type { RoleTarget, StepTarget, TourVars } from '../types';
 import { namesOf, withoutCount } from './names';
 import { bringIntoView, inScrollPane } from './scrollPane';
-import { accessibleName, escapeQuotes, fieldLabel, matchesName, normalise, substitute } from './text';
+import { accessibleName, escapeQuotes, fieldLabel, matchesName, normalise, substitute, substituteInSelector } from './text';
 
 const OVERLAY_SELECTOR = '[data-tour-overlay]';
 const SKIP_TAGS = new Set(['SCRIPT', 'STYLE']);
+
+function carriesTestId(node: Element, testId: string | undefined): boolean {
+  return testId === undefined || node.getAttribute('data-testid') === testId;
+}
 
 const ROLE_SELECTORS: Record<TargetRole, string> = {
   [TargetRole.Button]: 'button,[role="button"],a[href],[role="link"]',
@@ -140,18 +144,14 @@ function usable(node: Element): boolean {
   return node.closest(OVERLAY_SELECTOR) === null && isReachable(node);
 }
 
-function findText(root: Element, want: string | RegExp): Element | null {
+function findText(root: Element, want: string | RegExp, testId: string | undefined): Element | null {
   let best: Element | null = null;
   for (const node of Array.from(root.querySelectorAll('*'))) {
-    if (SKIP_TAGS.has(node.tagName) || !matchesName(normalise(node.textContent), want, false)) continue;
+    if (SKIP_TAGS.has(node.tagName) || !carriesTestId(node, testId) || !matchesName(normalise(node.textContent), want, false)) continue;
     if (!usable(node)) continue;
     if (best === null || best.contains(node)) best = node;
   }
   return best;
-}
-
-function carriesTestId(node: Element, testId: string | undefined): boolean {
-  return testId === undefined || node.getAttribute('data-testid') === testId;
 }
 
 function findByRole(root: Element, target: RoleTarget, want: string | RegExp, testId: string | undefined): Element | null {
@@ -174,7 +174,7 @@ function filled(text: string | undefined, vars: TourVars): string | undefined {
 }
 
 function rootsOf(target: RoleTarget, vars: TourVars): Element[] {
-  const within = filled(target.within, vars);
+  const within = target.within === undefined ? undefined : substituteInSelector(target.within, vars);
   return within === undefined ? [document.body] : Array.from(document.querySelectorAll(within));
 }
 
@@ -204,6 +204,6 @@ export function findTarget(target: StepTarget, vars: TourVars = {}): Element | n
   if (typeof target === 'string') return byTestId(target, vars).find(usable) ?? null;
   const want = wantedName(target, vars);
   const testId = filled(target.testId, vars);
-  const findIn = (root: Element): Element | null => (target.role === TargetRole.Text ? findText(root, want) : findByRole(root, target, want, testId));
+  const findIn = (root: Element): Element | null => (target.role === TargetRole.Text ? findText(root, want, testId) : findByRole(root, target, want, testId));
   return rootsOf(target, vars).reduce<Element | null>((found, root) => found ?? findIn(root), null);
 }

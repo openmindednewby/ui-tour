@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.30.1
+
+Safety of remembered values (security review of 1.30.0):
+
+- A variable filled into `within` is CSS-escaped, so a value can never close the quote or add a selector; the template stays as written.
+- A Text target honours `testId` in findTarget too, so findTarget and everyTarget agree.
+- A remembered value is URI-encoded in `route` and upload addresses, `.` and `..` are never remembered, and a host var of the same name always wins.
+
 ## 1.30.0
 
 Tours that run side by side open their own record:

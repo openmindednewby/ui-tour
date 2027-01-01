@@ -81,3 +81,32 @@ describe('runStep on a step that uses a remembered value', () => {
     expect({ kind: outcome.kind, acted }).toEqual({ kind: StepOutcomeKind.Ready, acted: ['Second'] });
   });
 });
+
+describe('runStep safety of remembered values', () => {
+  it('with a remembered value in a route, navigates to the URI-encoded value', async () => {
+    const step: TourStep = { route: '/items/{ref}', target: 'made', text: 'Go', action: StepAction.None };
+    const { context } = contextFor(step);
+
+    await runStep({ ...context, remembered: { ref: 'a/../b?x' } });
+
+    expect(context.navigate).toHaveBeenCalledWith('/items/a%2F..%2Fb%3Fx');
+  });
+
+  it('with a host var of the same name, keeps the host value in the route', async () => {
+    const step: TourStep = { route: '/items/{ref}', target: 'made', text: 'Go', action: StepAction.None };
+    const { context } = contextFor(step, { ref: 'host' });
+
+    await runStep({ ...context, remembered: { ref: 'kept' } });
+
+    expect(context.navigate).toHaveBeenCalledWith('/items/host');
+  });
+
+  it('with a dot segment as the read value, reports the step missing and keeps nothing', async () => {
+    document.body.innerHTML = '<a data-testid="made" href="/items/..">x</a>';
+    const { context, kept } = contextFor(rememberStep({ value: 'href', pattern: '/items/([^/?]+)' }));
+
+    const outcome = await runStep(context);
+
+    expect({ kind: outcome.kind, kept }).toEqual({ kind: StepOutcomeKind.Missing, kept: {} });
+  });
+});
