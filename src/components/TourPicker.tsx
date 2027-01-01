@@ -15,19 +15,21 @@ function toggled(set: ReadonlySet<string>, key: string): Set<string> {
   return next;
 }
 
-/** Tour list grouped by category with a search field; opens from `openPicker()` or F2, focus lands on the search. */
+/** Tour list grouped by category with a search field; opens from `openPicker()` or F2 with the focus on the search, or from `showInPicker(tourId)` at that tour. */
 export function TourPicker(): ReactElement | null {
-  const { pickerOpen, closePicker, tours, theme, labels, modes, start } = useTour();
+  const { pickerOpen, pickerTour, closePicker, tours, theme, labels, modes, start } = useTour();
   const [query, setQuery] = useState('');
   const matches = useMemo(() => filterTours(tours, query), [tours, query]);
   const groups = useMemo(() => groupTours(matches), [matches]);
   const searching = query.trim() !== '';
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set(groupTours(tours).slice(0, 1).map((group) => group.category)));
   const searchRef = useRef<HTMLInputElement>(null);
+  const shownCategory = tours.find((tour) => tour.id === pickerTour?.tourId)?.category;
   useEffect(() => {
-    if (pickerOpen) searchRef.current?.focus();
-    else setQuery('');
-  }, [pickerOpen]);
+    if (!pickerOpen) setQuery('');
+    else if (shownCategory === undefined) searchRef.current?.focus();
+    else setExpanded((current) => new Set(current).add(shownCategory));
+  }, [pickerOpen, pickerTour, shownCategory]);
   if (!pickerOpen || typeof document === 'undefined') return null;
   const startFirstMatch = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();

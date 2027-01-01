@@ -11,10 +11,16 @@ export interface ControlsOptions {
   user: TourUser | null;
 }
 
+export interface PickerTour {
+  tourId: string;
+  mode?: TourMode;
+}
+
 export interface TourControls {
   active: ActiveTour | null;
   paused: boolean;
   pickerOpen: boolean;
+  pickerTour: PickerTour | null;
   skipped: number;
   start: (tourId: string, mode: TourMode) => void;
   next: () => void;
@@ -23,6 +29,8 @@ export interface TourControls {
   end: () => void;
   togglePause: () => void;
   openPicker: () => void;
+  /** Opens the tour list with this tour in view and the focus on its start button. */
+  showInPicker: (tourId: string, mode?: TourMode) => void;
   closePicker: () => void;
 }
 
@@ -35,6 +43,7 @@ export function useTourControls(options: ControlsOptions): TrackedControls {
   const [active, setActiveState] = useState<ActiveTour | null>(() => loadSession(options.tours));
   const [paused, setPaused] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerTour, setPickerTour] = useState<PickerTour | null>(null);
   const [skipped, setSkipped] = useState(0);
   const skippedSteps = useRef(new Set<number>());
   const activeRef = useRef(active);
@@ -99,10 +108,17 @@ export function useTourControls(options: ControlsOptions): TrackedControls {
 
   const end = useCallback(() => close(TourEventType.Quit), [close]);
   const togglePause = useCallback(() => setPaused((value) => !value), []);
-  const openPicker = useCallback(() => setPickerOpen(true), []);
+  const openPicker = useCallback(() => {
+    setPickerTour(null);
+    setPickerOpen(true);
+  }, []);
+  const showInPicker = useCallback((tourId: string, mode?: TourMode) => {
+    setPickerTour({ tourId, mode });
+    setPickerOpen(true);
+  }, []);
   const closePicker = useCallback(() => setPickerOpen(false), []);
 
   const isCurrent = useCallback((candidate: ActiveTour) => activeRef.current === candidate, []);
 
-  return { controls: { active, paused, pickerOpen, skipped, start, next, skipOptional, back, end, togglePause, openPicker, closePicker }, isCurrent };
+  return { controls: { active, paused, pickerOpen, pickerTour, skipped, start, next, skipOptional, back, end, togglePause, openPicker, showInPicker, closePicker }, isCurrent };
 }

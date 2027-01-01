@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.29.0
+
+Links that open a tour, for every app (README, "Links that open a tour"):
+
+- `noteTourLink(storageKey)` (also from the small entry `@dloizides/ui-tour/link`): keeps the tour of `?tour=<id>[&mode=<mode>]` in the tab, for 15 minutes and for one use, so it outlives a sign-in, and takes both parameters out of the address without a history entry.
+- `TourDeepLink` / `useTourDeepLink` take options: `storageKey`, `keepMs`, `ready`, `defaultMode`, `mayAutoStart`, `isAvailable`, `onRefused`. Without options they work as before.
+- `AppTours` takes `link` with the same options and also clears the parameters the router holds.
+- `showInPicker(tourId, mode?)` opens the tour list at one tour, with the focus on its start button.
+- `AboveTourList` shows its children, such as the app's notices, above the open tour list.
+- `buildTourLink(address, tourId, mode?)` and `listTourLinks(tours)` for a page or file with links.
+
 ## Unreleased
 
 - A step route and the address count as the same page when only a slash at the end differs (`/help` and `/help/`). A server that adds the slash no longer makes the tour open the page again.

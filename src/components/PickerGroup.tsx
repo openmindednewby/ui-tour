@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type { ReactElement } from 'react';
 import { useTour } from '../context/TourContext';
 import { TourMode } from '../enums/TourMode';
@@ -32,7 +33,15 @@ interface PickerRowProps {
 }
 
 function PickerRow({ tour }: PickerRowProps): ReactElement {
-  const { theme, labels, modes, start } = useTour();
+  const { theme, labels, modes, start, pickerTour } = useTour();
+  const shownButton = useRef<HTMLButtonElement>(null);
+  const isShown = pickerTour?.tourId === tour.id;
+  const shownMode = pickerTour?.mode ?? modes[0];
+  useEffect(() => {
+    if (!isShown) return;
+    shownButton.current?.scrollIntoView?.({ block: 'center' });
+    shownButton.current?.focus();
+  }, [isShown]);
   return (
     <div data-testid={`tour-row-${tour.id}`} style={tourRowStyle(theme)}>
       <span style={{ flex: '1 1 160px' }}>
@@ -41,7 +50,7 @@ function PickerRow({ tour }: PickerRowProps): ReactElement {
         <small style={mutedStyle(theme)}>{formatLabel(labels.stepCount, tour.steps.length)}</small>
       </span>
       {modes.map((mode, index) => (
-        <TourButton key={mode} label={modeLabel(labels, mode)} onPress={() => start(tour.id, mode)} theme={theme} testID={`tour-start-${tour.id}-${mode}`} primary={index === 0} />
+        <TourButton key={mode} label={modeLabel(labels, mode)} onPress={() => start(tour.id, mode)} theme={theme} testID={`tour-start-${tour.id}-${mode}`} primary={index === 0} buttonRef={isShown && mode === shownMode ? shownButton : undefined} />
       ))}
     </div>
   );

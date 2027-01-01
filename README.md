@@ -92,6 +92,38 @@ These rules hold in every app, without a flag.
 
 `waitForUser: true` on a step stops the tour there in every mode. Point `waitForUser` at the control that sends, not at text inside it. The tour never clicks, types, picks or uploads on it, whatever `allowSave`, `allowWrites` or `testTenant` say. It goes on `timing.guideAdvanceMs` after the person's own act: a click on the target, or the key that presses it (`Click`), text typed and then Enter or leaving the field (`Type`), or a change of the browser's own control (`Upload`, `Select`; a menu drawn by the app sends no change event, so use `Click` there). Events from a script do not count. Space, the arrow keys and Escape on the target stay with the target. Next and the right arrow do nothing until the person has acted; Back and End work, and the app can call `useTour().next()`, which only moves on. In a paused tour it goes on after Continue. In `expectAllToursPlay` pass `onWaiting: (page, { tourId, step }) => ...` to do the person's part with real input; without it the tour fails as `waiting for the person`.
 
+### Links that open a tour
+
+`https://app.example.com/?tour=<tour id>&mode=auto` opens the app and starts that tour; `mode` is `auto`, `show` or `guide`.
+
+```tsx
+import { noteTourLink } from '@dloizides/ui-tour/link';
+
+noteTourLink('my-tour-link');
+```
+
+Call it once where the app starts, before the sign-in, and give the same key to `AppTours`:
+
+```tsx
+<AppTours {...tourProps} link={{ storageKey: 'my-tour-link', onRefused: () => toastInfo(FM('tours.notHere')) }} />
+```
+
+Without Expo Router, mount `<TourDeepLink storageKey="my-tour-link" />` inside `TourProvider`.
+
+| Option | What it does |
+|---|---|
+| `storageKey` | Keeps the link in `sessionStorage` through a sign-in. Pick a key that your code does not clear when the app starts signed out. Without it the link is read from the address once a user is there |
+| `keepMs` | How long it is kept, default 15 minutes; it is used once |
+| `ready` | `false` while the app does not know yet which tours this user may play |
+| `defaultMode` | The mode of a link without one, default the first of `modes` |
+| `mayAutoStart(tour)` | `false`: the link starts nothing, it opens the tour list at that tour |
+| `isAvailable(tour)` | `false`: the tour is refused |
+| `onRefused(tourId, reason)` | `reason` is `unknown` (not in `tours`) or `unavailable`; the tour list opens too and covers the page, so render the notice inside `<AboveTourList>`. `tourId` is text from the link: never use it as HTML or as an address |
+
+A link only starts a tour whose id is in `tours`, never opens an address, and never starts a tour that may write in Auto: that one starts as Guide me.
+
+`buildTourLink('https://app.example.com/', tour.id, TourMode.Show)` makes a link; `listTourLinks(tours)` gives `{ id, title, group }` for each tour. `useTour().showInPicker(tourId)` opens the list at one tour.
+
 ### Theme
 
 Every colour comes from the `theme` prop; map it from your design tokens or tenant theme:

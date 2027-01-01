@@ -69,6 +69,28 @@
                 "default": "./dist/expo/index.js"
             }
         },
+        "./link": {
+            "react-native": {
+                "types": "./dist/link/index.d.ts",
+                "default": "./dist/link/index.js"
+            },
+            "browser": {
+                "types": "./dist/link/index.d.ts",
+                "default": "./dist/link/index.js"
+            },
+            "require": {
+                "types": "./dist/link/index.d.ts",
+                "default": "./dist/link/index.js"
+            },
+            "import": {
+                "types": "./dist/link/index.d.mts",
+                "default": "./dist/link/index.mjs"
+            },
+            "default": {
+                "types": "./dist/link/index.d.ts",
+                "default": "./dist/link/index.js"
+            }
+        },
         "./testing": {
             "react-native": {
                 "types": "./dist/testing/index.d.ts",

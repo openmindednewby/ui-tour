@@ -1,2 +1,4 @@
 const push = jest.fn();
-module.exports = { useRouter: () => ({ push }), routerPush: push };
+const setParams = jest.fn();
+const held = { params: {} };
+module.exports = { useRouter: () => ({ push, setParams }), useGlobalSearchParams: () => held.params, routerPush: push, routerSetParams: setParams, held };

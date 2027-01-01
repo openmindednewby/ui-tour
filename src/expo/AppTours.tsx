@@ -2,11 +2,12 @@ import { useCallback, useMemo } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import { useRouter } from 'expo-router';
 import { FirstRunOffer, TourPicker, TourProvider } from '@dloizides/ui-tour';
-import type { Tour, TourEvent, TourFeatures, TourMode, TourTiming, TourUser, TourVars } from '@dloizides/ui-tour';
+import type { Tour, TourDeepLinkOptions, TourEvent, TourFeatures, TourMode, TourTiming, TourUser, TourVars } from '@dloizides/ui-tour';
 import { AppToursContext } from './AppToursContext';
 import type { AppToursValue } from './AppToursContext';
 import { buildTourLabels, DEFAULT_LABEL_PREFIX, defaultAppTourLabels, localizeTours, translateOr } from './labels';
 import type { AppTourLabelKey, Translate } from './labels';
+import { RouterTourLink } from './RouterTourLink';
 import { toTourTheme } from './toTourTheme';
 import type { AppThemeSource } from './toTourTheme';
 import { trackTourEvent } from './trackTourEvent';
@@ -26,6 +27,8 @@ export interface AppToursProps {
   modes?: readonly TourMode[];
   features?: Partial<TourFeatures>;
   offerBottomInset?: number;
+  /** Turns on `?tour=<id>` links. */
+  link?: TourDeepLinkOptions;
   onEvent?: (event: TourEvent) => void;
   children?: ReactNode;
 }
@@ -52,6 +55,7 @@ export function AppTours(props: AppToursProps): ReactElement {
         {props.children}
         <TourPicker />
         <FirstRunOffer bottomInset={props.offerBottomInset} />
+        {props.link === undefined ? null : <RouterTourLink {...props.link} />}
       </TourProvider>
     </AppToursContext.Provider>
   );

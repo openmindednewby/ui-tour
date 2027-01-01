@@ -1,9 +1,9 @@
 import { TourMode } from '../enums/TourMode';
 import { WritePolicy } from '../enums/WritePolicy';
 import type { Tour } from '../types';
+import { TOUR_LINK_MODE_PARAM, TOUR_LINK_PARAM } from './tourLinkAddress';
 
-export const TOUR_LINK_PARAM = 'tour';
-export const TOUR_LINK_MODE_PARAM = 'mode';
+export { TOUR_LINK_MODE_PARAM, TOUR_LINK_PARAM } from './tourLinkAddress';
 
 export interface TourLink {
   tourId: string;
@@ -20,13 +20,15 @@ export function parseTourLink(search: string, tours: readonly Tour[], modes: rea
   return { tourId, mode: asked ?? firstMode };
 }
 
-/** The same URL without the tour and mode parameters. */
-export function withoutTourLink(pathname: string, search: string, hash: string): string {
-  const params = new URLSearchParams(search);
-  params.delete(TOUR_LINK_PARAM);
-  params.delete(TOUR_LINK_MODE_PARAM);
-  const rest = params.toString();
-  return `${pathname}${rest === '' ? '' : `?${rest}`}${hash}`;
+export interface TourListItem {
+  id: string;
+  title: string;
+  group: string;
+}
+
+/** The tours as plain data, for a page or file that lists their links. */
+export function listTourLinks(tours: readonly Tour[]): TourListItem[] {
+  return tours.map(({ id, title, category }) => ({ id, title, group: category }));
 }
 
 const LINK_FALLBACK_MODES: readonly TourMode[] = [TourMode.Guide, TourMode.Show];
