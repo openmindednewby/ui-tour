@@ -16,6 +16,7 @@ import { guardedAct, guardedPress, pressPoint, waitForPage } from './guardedAct'
 import { waitsForUser } from './waitsForUser';
 import { pickText, toggle } from './pickAndToggle';
 import { press } from './pressStep';
+import { readRemembered } from './remember';
 import type { Point, TourStep, TourTiming, TourVars } from '../types';
 
 export interface StepRunContext {
@@ -33,6 +34,7 @@ export interface StepRunContext {
   moveCursor: (point: Point) => Promise<void>;
   onActed?: () => void;
   onTarget?: (node: Element) => void;
+  onRemember?: (name: string, value: string) => void;
 }
 
 export type StepOutcome =
@@ -129,9 +131,18 @@ function click(context: StepRunContext, node: Element): Promise<StepOutcome> {
   });
 }
 
+function remember(context: StepRunContext, node: Element): StepOutcome {
+  const value = readRemembered(node, context.step);
+  const name = context.step.remember ?? '';
+  if (value === null || name === '') return MISSING;
+  context.onRemember?.(name, value);
+  return ready(node, false);
+}
+
 async function perform(context: StepRunContext, node: Element): Promise<StepOutcome> {
   const { step, mode } = context;
   if (waitsForUser(step)) return ready(node, false);
+  if (step.action === StepAction.Remember) return remember(context, node);
   if (step.action === StepAction.Type) return type(context, node);
   if (mode === TourMode.Guide) return ready(node, false);
   if (step.action === StepAction.Upload) return fileInputOf(node) === null ? MISSING : upload(context, node);

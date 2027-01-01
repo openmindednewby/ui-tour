@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.30.0
+
+Tours that run side by side open their own record:
+
+- `StepAction.Remember` keeps a value for later steps of the same run: `remember` names the variable, `value` names an attribute of the target or the nearest element around it (empty: the accessible name), `pattern` keeps the first group of a regular expression.
+- Later steps use the value as `{name}` in `route`, `value`, a role target `name`, `within` and a testID target; `within` and testID targets are now filled in too.
+- A role target takes `testId`: the element must also carry that testID, so `{ role, name, testId, within: '[data-key="{ref}"]' }` opens one row of a list.
+- `validateTours` checks the variable name and the pattern, and refuses `remember` or `pattern` on other steps.
+
 ## 1.29.0
 
 Links that open a tour, for every app (README, "Links that open a tour"):

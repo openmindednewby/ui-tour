@@ -6,5 +6,6 @@ export enum StepAction {
   PickText = 'pickText',
   Toggle = 'toggle',
   Press = 'press',
+  Remember = 'remember',
   None = 'none',
 }

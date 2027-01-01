@@ -17,7 +17,7 @@ function hasTarget(target: StepTarget | undefined | null): boolean {
 }
 
 const STEP_KEY_LIST: Readonly<Record<keyof TourStep, true>> = {
-  route: true, target: true, text: true, action: true, value: true, optional: true, wait: true, creates: true, cleanup: true, readSafe: true, waitForUser: true, ignoreCase: true,
+  route: true, target: true, text: true, action: true, value: true, optional: true, wait: true, creates: true, cleanup: true, readSafe: true, waitForUser: true, ignoreCase: true, remember: true, pattern: true,
 };
 const STEP_KEYS: ReadonlySet<string> = new Set(Object.keys(STEP_KEY_LIST));
 const USER_ACTIONS: readonly StepAction[] = [StepAction.Click, StepAction.Type, StepAction.Upload, StepAction.Select];
@@ -47,6 +47,25 @@ function pickToggleErrors(where: string, step: TourStep, needsValue: boolean): s
   return errors;
 }
 
+const VARIABLE_NAME = /^\w+$/;
+
+function isPattern(source: string): boolean {
+  try {
+    return typeof new RegExp(source).source === 'string';
+  } catch {
+    return false;
+  }
+}
+
+function rememberErrors(where: string, step: TourStep): string[] {
+  const errors: string[] = [];
+  const isRemember = step.action === StepAction.Remember;
+  if (isRemember && !VARIABLE_NAME.test(step.remember ?? '')) errors.push(`${where}: remember step needs a variable name of letters, digits or _`);
+  if (!isRemember && (step.remember !== undefined || step.pattern !== undefined)) errors.push(`${where}: remember and pattern are only for a remember step`);
+  if (isRemember && step.pattern !== undefined && !isPattern(step.pattern)) errors.push(`${where}: pattern is not a valid regular expression`);
+  return errors;
+}
+
 function stepErrors(tourId: string, index: number, step: TourStep): string[] {
   const where = `tour ${tourId} step ${index + 1}`;
   const errors: string[] = [];
@@ -56,7 +75,7 @@ function stepErrors(tourId: string, index: number, step: TourStep): string[] {
   if (needsValue && step.action === StepAction.Type && (step.value ?? '') === '') errors.push(`${where}: type step needs a value`);
   if (needsValue && step.action === StepAction.Select && (step.value ?? '').trim() === '') errors.push(`${where}: select step needs an option value`);
   if (needsValue && step.action === StepAction.Upload && (step.value ?? '').trim() === '') errors.push(`${where}: upload step needs a url value`);
-  errors.push(...pickToggleErrors(where, step, needsValue), ...waitErrors(where, step));
+  errors.push(...pickToggleErrors(where, step, needsValue), ...waitErrors(where, step), ...rememberErrors(where, step));
   Object.keys(step).filter((key) => !STEP_KEYS.has(key)).forEach((key) => errors.push(`${where}: unknown key "${key}"`));
   return errors;
 }

@@ -44,6 +44,7 @@ export interface StepRunner {
   ripple: Point | null;
   nodeRef: MutableRefObject<Element | null>;
   refreshRect: () => void;
+  varsOf: () => TourVars;
 }
 
 function stallMsOf({ step, strict }: StepRules, timing: TourTiming): number {
@@ -66,6 +67,7 @@ export function useStepRunner(options: StepRunnerOptions): StepRunner {
   const [ripple, setRipple] = useState<Point | null>(null);
   const [attempt, setAttempt] = useState(0);
   const nodeRef = useRef<Element | null>(null);
+  const remembered = useRef<{ tourId: string; vars: TourVars }>({ tourId: '', vars: {} });
   const optionsRef = useRef(options);
   optionsRef.current = options;
   const { active } = options;
@@ -75,8 +77,11 @@ export function useStepRunner(options: StepRunnerOptions): StepRunner {
     if (node?.isConnected === true) setView((current) => withRect(current, rectOf(node)));
   }, []);
 
+  const varsOf = useCallback((): TourVars => ({ ...optionsRef.current.vars, ...remembered.current.vars }), []);
+
   useEffect(() => {
     nodeRef.current = null;
+    if (active !== null && (active.step === 0 || remembered.current.tourId !== active.tourId)) remembered.current = { tourId: active.tourId, vars: {} };
     const latest = optionsRef.current;
     const rules = active === null ? null : rulesOf(latest, active);
     if (active === null || rules === null) {
@@ -112,7 +117,7 @@ export function useStepRunner(options: StepRunnerOptions): StepRunner {
     void runStep({
       step,
       mode: active.mode,
-      vars: latest.vars,
+      vars: varsOf(),
       timing: latest.timing,
       writePolicy,
       currentRules: () => rulesOf(optionsRef.current, active),
@@ -123,6 +128,9 @@ export function useStepRunner(options: StepRunnerOptions): StepRunner {
       whileHeld: () => waitWhile(isHeld),
       moveCursor: cursorMover(latest.timing.cursorMs, setCursor, setRipple, mayGoOn),
       onActed: () => markActed(active),
+      onRemember: (name, value) => {
+        remembered.current = { tourId: active.tourId, vars: { ...remembered.current.vars, [name]: value } };
+      },
       onTarget: (node) => {
         if (cancelled || active.mode !== TourMode.Auto || !latest.features.markBeforePressEnabled) return;
         nodeRef.current = node;
@@ -139,7 +147,7 @@ export function useStepRunner(options: StepRunnerOptions): StepRunner {
       cancelled = true;
       clearTimeout(stall);
     };
-  }, [active, attempt]);
+  }, [active, attempt, varsOf]);
 
-  return { view, cursor, ripple, nodeRef, refreshRect };
+  return { view, cursor, ripple, nodeRef, refreshRect, varsOf };
 }

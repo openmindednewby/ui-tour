@@ -12,6 +12,8 @@ export interface RoleTarget {
   nth?: number;
   exact?: boolean;
   within?: string;
+  /** Opt-in: the element must also carry this testID; `{name}` variables are filled in. */
+  testId?: string;
 }
 
 export type StepTarget = string | RoleTarget;
@@ -32,6 +34,10 @@ export interface TourStep {
   ignoreCase?: boolean;
   /** Opt-in: only the person acts on this step, in every mode and whatever the write flags say. */
   waitForUser?: boolean;
+  /** Only on a `Remember` step: the variable that keeps the read value for later steps as `{name}`. */
+  remember?: string;
+  /** Only on a `Remember` step: a regular expression; its first group (or whole match) is kept. */
+  pattern?: string;
 }
 
 export interface Tour {

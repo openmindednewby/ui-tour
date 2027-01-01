@@ -44,7 +44,7 @@ export function useTourEngine(options: TourEngineOptions): TourContextValue {
   const step = stepOf(options.tours, active);
   const userActs = waitsForUser(step);
   const action = userActs ? null : (step?.action ?? null);
-  const isInTarget = (node: EventTarget | null): boolean => step !== null && liveTargetHolds(runner.nodeRef.current, step, options.vars, node);
+  const isInTarget = (node: EventTarget | null): boolean => step !== null && liveTargetHolds(runner.nodeRef.current, step, runner.varsOf(), node);
   const waitingForUser = useUserWait({ active, phase, step, isInTarget, next: controls.next, delayMs: timing.guideAdvanceMs, paused: autoPaused });
   const guideAwaits = useGuideAwait({ active, phase, action, nodeRef: runner.nodeRef, next: controls.next, delayMs: timing.guideAdvanceMs });
   const autoBlocks = features.pauseButtonEnabled || features.markBeforePressEnabled;

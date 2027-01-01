@@ -138,6 +138,17 @@ Every colour comes from the `theme` prop; map it from your design tokens or tena
 
 Steps with a `route` call your `navigate` (never a full page load). The tour state lives in `sessionStorage`, so a reload resumes the same step. A missing target is awaited for 8 s; an `optional` step is then skipped, a required one shows "This step isn't available here" with Skip and End.
 
+## Open the record the tour made
+
+Tours that run at the same time share one list, so "click the first row" can open another tour's record. Remember what the tour made and open the row that carries it:
+
+```ts
+{ target: 'made-link', action: StepAction.Remember, value: 'href', pattern: '/items/([^/?]+)', remember: 'ref', text: 'Keep the new item' },
+{ target: { role: TargetRole.Button, name: /\S/, testId: 'row-link', within: '[data-key="{ref}"]' }, action: StepAction.Click, text: 'Open it' },
+```
+
+The value lives for one run of the tour; starting the tour again forgets it. Story: `src/showcase/RememberRow.showcase.tsx`.
+
 ## Adopt tours in an Expo Router app (`@dloizides/ui-tour/expo`)
 
 One provider line in the root layout. Router navigation, theme (light/dark), translated labels, Umami events, the picker, F2 and the first-run card come from the kit.

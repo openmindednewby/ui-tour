@@ -150,11 +150,15 @@ function findText(root: Element, want: string | RegExp): Element | null {
   return best;
 }
 
-function findByRole(root: Element, target: RoleTarget, want: string | RegExp): Element | null {
+function carriesTestId(node: Element, testId: string | undefined): boolean {
+  return testId === undefined || node.getAttribute('data-testid') === testId;
+}
+
+function findByRole(root: Element, target: RoleTarget, want: string | RegExp, testId: string | undefined): Element | null {
   const label = target.role === TargetRole.Field ? fieldLabel : accessibleName;
   let skip = target.nth ?? 0;
   for (const node of Array.from(root.querySelectorAll(ROLE_SELECTORS[target.role]))) {
-    if (!matchesName(label(node), want, target.exact) || !usable(node)) continue;
+    if (!carriesTestId(node, testId) || !matchesName(label(node), want, target.exact) || !usable(node)) continue;
     if (skip === 0) return node;
     skip -= 1;
   }
@@ -163,6 +167,19 @@ function findByRole(root: Element, target: RoleTarget, want: string | RegExp): E
 
 function wantedName(target: RoleTarget, vars: TourVars): string | RegExp {
   return typeof target.name === 'string' ? substitute(target.name, vars) : target.name;
+}
+
+function filled(text: string | undefined, vars: TourVars): string | undefined {
+  return text === undefined ? undefined : substitute(text, vars);
+}
+
+function rootsOf(target: RoleTarget, vars: TourVars): Element[] {
+  const within = filled(target.within, vars);
+  return within === undefined ? [document.body] : Array.from(document.querySelectorAll(within));
+}
+
+function byTestId(target: string, vars: TourVars): Element[] {
+  return Array.from(document.querySelectorAll(`[data-testid="${escapeQuotes(substitute(target, vars))}"]`));
 }
 
 function couldBeNamed(node: Element, target: RoleTarget, want: string | RegExp): boolean {
@@ -174,22 +191,19 @@ function couldBeNamed(node: Element, target: RoleTarget, want: string | RegExp):
 
 /** Every element a step target can mean, shown or not, whatever its `nth`; nothing is scrolled. */
 export function everyTarget(target: StepTarget, vars: TourVars = {}): Element[] {
-  if (typeof target === 'string') return Array.from(document.querySelectorAll(`[data-testid="${escapeQuotes(target)}"]`));
+  if (typeof target === 'string') return byTestId(target, vars);
   const want = wantedName(target, vars);
-  const roots = target.within === undefined ? [document.body] : Array.from(document.querySelectorAll(target.within));
-  const named = roots.flatMap((root) => Array.from(root.querySelectorAll(ROLE_SELECTORS[target.role])))
-    .filter((node) => node.closest(OVERLAY_SELECTOR) === null && couldBeNamed(node, target, want));
+  const testId = filled(target.testId, vars);
+  const named = rootsOf(target, vars).flatMap((root) => Array.from(root.querySelectorAll(ROLE_SELECTORS[target.role])))
+    .filter((node) => node.closest(OVERLAY_SELECTOR) === null && carriesTestId(node, testId) && couldBeNamed(node, target, want));
   return target.role === TargetRole.Text ? named.filter((node) => !named.some((other) => other !== node && node.contains(other))) : named;
 }
 
 /** Finds the first visible element for a step target: a testID string or a role and accessible name. */
 export function findTarget(target: StepTarget, vars: TourVars = {}): Element | null {
-  if (typeof target === 'string') {
-    const nodes = Array.from(document.querySelectorAll(`[data-testid="${escapeQuotes(target)}"]`));
-    return nodes.find(usable) ?? null;
-  }
-  const roots = target.within !== undefined ? Array.from(document.querySelectorAll(target.within)) : [document.body];
+  if (typeof target === 'string') return byTestId(target, vars).find(usable) ?? null;
   const want = wantedName(target, vars);
-  const findIn = (root: Element): Element | null => (target.role === TargetRole.Text ? findText(root, want) : findByRole(root, target, want));
-  return roots.reduce<Element | null>((found, root) => found ?? findIn(root), null);
+  const testId = filled(target.testId, vars);
+  const findIn = (root: Element): Element | null => (target.role === TargetRole.Text ? findText(root, want) : findByRole(root, target, want, testId));
+  return rootsOf(target, vars).reduce<Element | null>((found, root) => found ?? findIn(root), null);
 }
