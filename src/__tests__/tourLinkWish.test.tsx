@@ -59,6 +59,14 @@ describe('noteTourLink', () => {
     expect([addressNow(), window.history.length, window.history.state]).toEqual(['/?a=1&b=2#here', entries, { kept: true }]);
   });
 
+  it('on a path that starts with two slashes, cleans the address without an error', () => {
+    window.history.pushState({}, '', `${window.location.origin}//evil.example/x?tour=payees`);
+
+    noteTourLink(KEY);
+
+    expect(window.location.href).toBe(`${window.location.origin}//evil.example/x`);
+  });
+
   it('without a tour, leaves the address and keeps nothing', () => {
     openLink('/help?mode=dark');
 

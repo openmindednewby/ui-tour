@@ -38,7 +38,7 @@ function takeWish({ storageKey, keepMs, onRefused }: TourDeepLinkOptions, tours:
 function modeFor(wish: TourWish, tour: Tour, defaultMode: TourMode | undefined, context: TourContextValue): TourMode | null {
   const { modes, allowWrites, testTenant } = context;
   const asked = modes.find((mode) => mode === wish.mode) ?? modes.find((mode) => mode === defaultMode) ?? modes[0];
-  return asked === undefined ? null : safeLinkMode(asked, writePolicyOf(tour, allowWrites, testTenant), modes);
+  return asked === undefined ? null : safeLinkMode(asked, writePolicyOf(tour, allowWrites, testTenant), modes, testTenant);
 }
 
 function follow(wish: TourWish, options: TourDeepLinkOptions, context: TourContextValue): void {
@@ -53,7 +53,7 @@ function follow(wish: TourWish, options: TourDeepLinkOptions, context: TourConte
   else if (mode !== null) context.start(tour.id, mode);
 }
 
-/** Starts the tour a `?tour=<id>[&mode=auto]` link asks for, once a user is signed in; a tour that may write never starts in Auto from a link. */
+/** Starts the tour a `?tour=<id>[&mode=auto]` link asks for, once a user is signed in; a tour that may write starts in Auto from a link only on a test tenant. */
 export function useTourDeepLink(options: TourDeepLinkOptions = {}): void {
   const context = useTour();
   const latest = useRef({ options, context });

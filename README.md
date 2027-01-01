@@ -120,7 +120,7 @@ Without Expo Router, mount `<TourDeepLink storageKey="my-tour-link" />` inside `
 | `isAvailable(tour)` | `false`: the tour is refused |
 | `onRefused(tourId, reason)` | Returns the sentence the tour list shows when it opens instead of the tour. `reason` is `unknown` (not in `tours`) or `unavailable`. `tourId` is text from the link: never use it as HTML or as an address |
 
-A link only starts a tour whose id is in `tours`, never opens an address, and never starts a tour that may write in Auto: that one starts as Guide me.
+A link only starts a tour whose id is in `tours`, never opens an address, and starts a tour that may write in Auto only on a `testTenant`: elsewhere that one starts as Guide me.
 
 `buildTourLink('https://app.example.com/', tour.id, TourMode.Show)` makes a link; `listTourLinks(tours)` gives `{ id, title, group }` for each tour. `useTour().showInPicker(tourId)` opens the list at one tour.
 

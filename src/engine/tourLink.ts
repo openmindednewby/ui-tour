@@ -33,8 +33,8 @@ export function listTourLinks(tours: readonly Tour[]): TourListItem[] {
 
 const LINK_FALLBACK_MODES: readonly TourMode[] = [TourMode.Guide, TourMode.Show];
 
-/** The mode a link may start in: Auto only for a tour that writes nothing, else Guide or Show if offered; null when none is safe. */
-export function safeLinkMode(mode: TourMode, policy: WritePolicy, modes: readonly TourMode[]): TourMode | null {
-  if (mode !== TourMode.Auto || policy === WritePolicy.None) return mode;
+/** The mode a link may start in: Auto for a tour that writes nothing or on a provider-set test tenant, else Guide or Show if offered; null when none is safe. */
+export function safeLinkMode(mode: TourMode, policy: WritePolicy, modes: readonly TourMode[], testTenant = false): TourMode | null {
+  if (mode !== TourMode.Auto || policy === WritePolicy.None || testTenant) return mode;
   return LINK_FALLBACK_MODES.find((fallback) => modes.includes(fallback)) ?? null;
 }

@@ -1,4 +1,4 @@
-import { TOUR_LINK_MODE_PARAM, TOUR_LINK_PARAM, withoutTourLink } from './tourLinkAddress';
+import { TOUR_LINK_MODE_PARAM, TOUR_LINK_PARAM } from './tourLinkAddress';
 
 export const DEFAULT_WISH_KEEP_MS = 900_000;
 
@@ -52,8 +52,10 @@ export function readTourWish(search: string): TourWish | null {
 
 /** Takes the two link parameters out of the address, without a history entry. */
 export function cleanTourAddress(): void {
-  const { pathname, search, hash } = window.location;
-  window.history.replaceState(window.history.state, '', withoutTourLink(pathname, search, hash));
+  const url = new URL(window.location.href);
+  url.searchParams.delete(TOUR_LINK_PARAM);
+  url.searchParams.delete(TOUR_LINK_MODE_PARAM);
+  window.history.replaceState(window.history.state, '', url.href);
 }
 
 /** Call once where the app starts: keeps the tour the address asks for in this tab through a sign-in, and cleans the address. */

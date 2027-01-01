@@ -10,10 +10,28 @@ Links that open a tour, for every app (README, "Links that open a tour"):
 - `showInPicker(tourId, mode?)` opens the tour list at one tour, with the focus on its start button.
 - `tellInPicker(notice)` opens the tour list with a sentence above the tours; a refused link uses it for the text `onRefused` returns.
 - `buildTourLink(address, tourId, mode?)` and `listTourLinks(tours)` for a page or file with links.
-
-## Unreleased
-
 - A step route and the address count as the same page when only a slash at the end differs (`/help` and `/help/`). A server that adds the slash no longer makes the tour open the page again.
+
+## 1.28.3
+
+- A link starts a saving tour in Auto when the app says `testTenant`; elsewhere it still starts as Guide me.
+
+## 1.28.2
+
+- A help menu item that opens a dialog leaves the focus in that dialog.
+
+## 1.28.1
+
+- A link never starts a tour that may write in Auto.
+
+## 1.28.0
+
+- `TourDeepLink` / `useTourDeepLink`: `?tour=<id>[&mode=<mode>]` starts that tour after sign-in.
+- The tour list has a search field; Enter starts the first match. New optional labels `searchLabel` and `noMatch`.
+
+## 1.27.0
+
+- A `within` target looks in every matching container and takes the first usable match.
 
 ## 1.26.0
 
