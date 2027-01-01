@@ -21,9 +21,9 @@ function tree(user: TourUser | null, onEvent: (event: TourEvent) => void, modes?
   );
 }
 
-function writeTree(onEvent: (event: TourEvent) => void, modes?: readonly TourMode[]): ReactElement {
+function writeTree(onEvent: (event: TourEvent) => void, modes?: readonly TourMode[], testTenant = false): ReactElement {
   return (
-    <TourProvider tours={writeTours} navigate={ignoreRoute} getPathname={rootPath} theme={testTheme} timing={fastTiming} user={SIGNED_IN} onEvent={onEvent} modes={modes} allowWrites>
+    <TourProvider tours={writeTours} navigate={ignoreRoute} getPathname={rootPath} theme={testTheme} timing={fastTiming} user={SIGNED_IN} onEvent={onEvent} modes={modes} allowWrites testTenant={testTenant}>
       <TourDeepLink />
     </TourProvider>
   );
@@ -137,5 +137,32 @@ describe('TourDeepLink', () => {
     render(writeTree(onEvent));
 
     expect(starts(onEvent)).toEqual([{ type: TourEventType.Start, tourId: 'payees', mode: TourMode.Auto }]);
+  });
+
+  it('with mode=auto on a saving tour and a test tenant from the provider, starts it in auto', () => {
+    window.history.pushState({}, '', '/?tour=danger&mode=auto');
+    const onEvent = jest.fn();
+
+    render(writeTree(onEvent, undefined, true));
+
+    expect(starts(onEvent)).toEqual([{ type: TourEventType.Start, tourId: 'danger', mode: TourMode.Auto }]);
+  });
+
+  it('with mode=auto on a saving tour and a real tenant, starts it in guide', () => {
+    window.history.pushState({}, '', '/?tour=danger&mode=auto');
+    const onEvent = jest.fn();
+
+    render(writeTree(onEvent, undefined, false));
+
+    expect(starts(onEvent)).toEqual([{ type: TourEventType.Start, tourId: 'danger', mode: TourMode.Guide }]);
+  });
+
+  it('with testTenant asked for in the URL on a real tenant, still starts the saving tour in guide', () => {
+    window.history.pushState({}, '', '/?tour=danger&mode=auto&testTenant=true&test-tenant=1');
+    const onEvent = jest.fn();
+
+    render(writeTree(onEvent));
+
+    expect(starts(onEvent)).toEqual([{ type: TourEventType.Start, tourId: 'danger', mode: TourMode.Guide }]);
   });
 });

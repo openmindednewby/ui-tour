@@ -3,7 +3,7 @@ import { useTour } from '../context/TourContext';
 import { writePolicyOf } from '../dom/forbidden';
 import { parseTourLink, safeLinkMode, withoutTourLink } from '../engine/tourLink';
 
-/** Starts the tour named by `?tour=<id>[&mode=auto]` once a user is signed in, then removes those parameters from the URL; a tour that may write never starts in Auto from a link. */
+/** Starts the tour named by `?tour=<id>[&mode=auto]` once a user is signed in, then removes those parameters from the URL; a tour that may write starts in Auto from a link only on a test tenant. */
 export function useTourDeepLink(): void {
   const { tours, modes, user, allowWrites, testTenant, start } = useTour();
   const startedRef = useRef(false);
@@ -15,7 +15,7 @@ export function useTourDeepLink(): void {
     if (link === null || tour === undefined) return;
     startedRef.current = true;
     window.history.replaceState(window.history.state, '', withoutTourLink(pathname, search, hash));
-    const mode = safeLinkMode(link.mode, writePolicyOf(tour, allowWrites, testTenant), modes);
+    const mode = safeLinkMode(link.mode, writePolicyOf(tour, allowWrites, testTenant), modes, testTenant);
     if (mode !== null) start(link.tourId, mode);
   }, [user, tours, modes, allowWrites, testTenant, start]);
 }
