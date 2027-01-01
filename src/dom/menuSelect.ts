@@ -6,7 +6,7 @@ export interface MenuPick {
   waitMs: number;
   isCancelled: () => boolean;
   settle?: (option: Element) => Promise<void>;
-  press: (control: Element) => boolean;
+  press: (control: Element) => Promise<boolean>;
 }
 
 const POLL_MS = 100;
@@ -37,10 +37,10 @@ async function waitForOption(testID: string, { wanted, waitMs, isCancelled }: Me
 /** Opens a menu select and presses the wanted option; false when none appears or `press` refuses. */
 export async function chooseMenuOption(node: Element, pick: MenuPick): Promise<boolean> {
   const trigger = menuTriggerOf(node);
-  if (trigger === null || !pick.press(trigger)) return false;
+  if (trigger === null || !(await pick.press(trigger))) return false;
   const testID = node.getAttribute('data-testid') ?? '';
   const found = await waitForOption(testID, pick);
   if (found !== null) await pick.settle?.(found);
   const option = menuOptionOf(testID, pick.wanted);
-  return found !== null && option !== null && !pick.isCancelled() && pick.press(option);
+  return found !== null && option !== null && !pick.isCancelled() && (await pick.press(option));
 }

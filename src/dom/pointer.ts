@@ -1,8 +1,9 @@
 import type { Point, TargetRect } from '../types';
+import { isCursorOn } from './cursorGate';
 import { sendBlur } from './leftControl';
-import { modalAround } from './tabStops';
-import { focusByTour } from './tourFocus';
-import { sleep } from './waitForTarget';
+import { isKeyboardOnCaption, modalAround } from './tabStops';
+import { focusByTour, holdFocus } from './tourFocus';
+import { typeKeys } from './typeKeys';
 
 export function rectOf(node: Element): TargetRect {
   const rect = node.getBoundingClientRect();
@@ -33,8 +34,9 @@ function leaveUnfocused(node: Element): void {
   if (node.isConnected && document.activeElement !== node) sendBlur(node, modalAround(node));
 }
 
-/** Sends the events of one click, asking `mayGoOn` before each; false when it said no. */
+/** Sends the events of one click once the cursor is on `node`, asking `mayGoOn` before each; false when it said no or the cursor is elsewhere. */
 export function dispatchClick(node: Element, point: Point, mayGoOn: () => boolean = () => true): boolean {
+  if (!isCursorOn(node)) return false;
   const isField = isTextField(node);
   if (isField && focusByTour(node)) return true;
   const init: PointerEventInit = { bubbles: true, cancelable: true, view: window, clientX: point.x, clientY: point.y, button: 0, pointerId: 1, pointerType: 'mouse', isPrimary: true };
@@ -49,30 +51,25 @@ export function dispatchClick(node: Element, point: Point, mayGoOn: () => boolea
   return isDone;
 }
 
-function setNativeValue(node: HTMLInputElement | HTMLTextAreaElement, value: string): void {
-  const proto = node instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
-  const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
-  if (setter !== undefined) setter.call(node, value);
-  else node.value = value;
-  node.dispatchEvent(new Event('input', { bubbles: true }));
+function handBack(node: Element, giveBack: () => boolean): void {
+  let isLeft = false;
+  const onBlur = (): void => {
+    isLeft = true;
+  };
+  node.addEventListener('blur', onBlur);
+  const isGiven = giveBack();
+  node.removeEventListener('blur', onBlur);
+  if (isGiven && !isLeft && node.isConnected) sendBlur(node, modalAround(node));
 }
 
-async function typeLetters(node: HTMLInputElement | HTMLTextAreaElement, value: string, typeMs: number, mayGoOn: () => boolean): Promise<boolean> {
-  setNativeValue(node, '');
-  for (let length = 1; length <= value.length; length += 1) {
-    if (!mayGoOn()) return false;
-    setNativeValue(node, value.slice(0, length));
-    await sleep(typeMs);
-  }
-  return true;
-}
-
-/** Types `value` letter by letter, asking `mayGoOn` before each; false when it said no. */
+/** Types `value` as key presses once the cursor is on the field, asking `mayGoOn` before each; false when it said no. */
 export async function typeValue(node: Element, value: string, typeMs: number, mayGoOn: () => boolean): Promise<boolean> {
   if (!isTextField(node)) return true;
-  if (!mayGoOn()) return false;
-  const tookFocus = focusByTour(node);
-  const isDone = await typeLetters(node, value, typeMs, mayGoOn);
-  if (!tookFocus) leaveUnfocused(node);
+  if (!mayGoOn() || !isCursorOn(node)) return false;
+  const giveBack = isKeyboardOnCaption() ? holdFocus(node) : null;
+  const tookFocus = giveBack === null && focusByTour(node);
+  const isDone = await typeKeys(node, value, typeMs, mayGoOn);
+  if (giveBack !== null) handBack(node, giveBack);
+  else if (!tookFocus) leaveUnfocused(node);
   return isDone;
 }

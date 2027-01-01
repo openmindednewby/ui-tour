@@ -75,14 +75,14 @@ describe('runStep on a target with another control at the click point', () => {
     expect(clicked).toEqual([]);
   });
 
-  it('with the tour caption on top of a Send button, looks under the caption and refuses', async () => {
+  it('with the tour caption on top of a Send button that does not move off, never clicks through it and refuses on the caption', async () => {
     const clicked = mount(`${CARD}<div data-tour-overlay=""><div id="caption">Step 1</div></div>`);
     hitEverywhere('caption');
     document.elementsFromPoint = () => ['caption', 'icon', 'send', 'card'].flatMap((id) => document.getElementById(id) ?? []);
 
     const outcome = await runStep(contextFor(clickStep));
 
-    expect(outcome).toMatchObject({ kind: StepOutcomeKind.Refused, name: 'Send' });
+    expect(outcome).toMatchObject({ kind: StepOutcomeKind.Refused, name: 'Step 1' });
     expect(clicked).toEqual([]);
   });
 

@@ -30,12 +30,12 @@ describe('runStep on a select step', () => {
     select = document.querySelector('select') as HTMLSelectElement;
   });
 
-  it('in auto mode with a write policy, picks the option', async () => {
+  it('in auto mode with a write policy, refuses the native select it cannot pick by a click and leaves the value', async () => {
     const context = contextFor();
 
     const outcome = await runStep(context);
 
-    expect({ kind: outcome.kind, value: select.value }).toEqual({ kind: StepOutcomeKind.Ready, value: 'auditor' });
+    expect({ kind: outcome.kind, value: select.value }).toEqual({ kind: StepOutcomeKind.Refused, value: 'admin' });
   });
 
   it('without a write policy, refuses and leaves the value', async () => {

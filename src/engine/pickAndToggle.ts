@@ -7,18 +7,18 @@ import { toggleStateOf } from '../dom/toggle';
 import { StepOutcomeKind } from '../enums/StepOutcomeKind';
 import { ToggleState } from '../enums/ToggleState';
 import { refused } from './actRules';
-import { guardedAct, guardedPress, pressPoint, waitForPage } from './guardedAct';
+import { guardedAct, pressPoint, pressWithCursor, waitForPage } from './guardedAct';
 import type { StepOutcome, StepRunContext } from './runStep';
 
 const MISSING: StepOutcome = { kind: StepOutcomeKind.Missing };
 
-function pressed(context: StepRunContext, live: Element, control: Element): StepOutcome {
-  const blocked = guardedPress(context, control, centreOf(control));
+async function pressed(context: StepRunContext, live: Element, control: Element): Promise<StepOutcome> {
+  const blocked = await pressWithCursor(context, control, centreOf(control));
   return blocked === null ? { kind: StepOutcomeKind.Ready, node: live, clicked: true } : refused(blocked);
 }
 
 async function pickInOpenedMenu(context: StepRunContext, live: Element, trigger: Element, match: TextMatch): Promise<StepOutcome> {
-  const blocked = guardedPress(context, trigger, centreOf(trigger));
+  const blocked = await pressWithCursor(context, trigger, centreOf(trigger));
   if (blocked !== null) return refused(blocked);
   const find = (): Element | null => itemByText(document, MENU_ITEM, match);
   const found = await pollFor(find, context.timing.waitMs, context.isCancelled);
@@ -54,11 +54,11 @@ export function toggle(context: StepRunContext, node: Element): Promise<StepOutc
   return guardedAct(context, node, {
     pressAt: point,
     prepare: () => context.moveCursor(point),
-    act: (live) => {
+    act: async (live) => {
       const now = toggleStateOf(live);
       if (now === null) return MISSING;
       if (now === wanted) return { kind: StepOutcomeKind.Ready, node: live, clicked: false };
-      const blocked = guardedPress(context, live, pressPoint(live, point));
+      const blocked = await pressWithCursor(context, live, pressPoint(live, point));
       return blocked === null ? { kind: StepOutcomeKind.Ready, node: live, clicked: true } : refused(blocked);
     },
   });

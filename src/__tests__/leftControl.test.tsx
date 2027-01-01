@@ -56,7 +56,6 @@ beforeEach(() => {
 describe('a dialog field that saves when it is left, after the person went to the caption', () => {
   it.each<{ step: TourStep; first: string }>([
     { step: { target: 'check', text: 'Press', action: StepAction.Click }, first: 'checked 12' },
-    { step: { target: 'size', text: 'Pick', action: StepAction.Select, value: 'b', readSafe: true }, first: 'picked with 12' },
     { step: { target: 'note', text: 'Type', action: StepAction.Type, value: 'x' }, first: 'typed with 12' },
     { step: { target: 'file', text: 'File', action: StepAction.Upload, value: FILE_URL }, first: 'file with 12' },
   ])('before the tour does a $step.action, has saved', async ({ step, first }) => {
@@ -132,7 +131,7 @@ describe('a person with the keyboard on the caption', () => {
 
     act(() => harness.tour().next());
 
-    await waitFor(() => expect(log).toEqual(['typed with 1', 'typed with 1', 'note left']));
+    await waitFor(() => expect(log).toEqual(['typed with 1', 'note left']));
     expect(screen.getByTestId('note')).toHaveValue('x');
     expect(screen.getByTestId('tour-pause')).toHaveFocus();
   });

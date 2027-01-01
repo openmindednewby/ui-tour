@@ -1,6 +1,8 @@
 import { tellLeftControl } from '../dom/leftControl';
 import { findTarget } from '../dom/findTarget';
-import { isCovered, landingOf } from '../dom/landing';
+import { askCaptionAway } from '../dom/captionAway';
+import { isCursorAt } from '../dom/cursorGate';
+import { isCovered, landingOf, overlayAt } from '../dom/landing';
 import { namesOf, withoutCount } from '../dom/names';
 import { centreOf, dispatchClick, isPointIn } from '../dom/pointer';
 import { sleep } from '../dom/waitForTarget';
@@ -12,6 +14,8 @@ import type { StepOutcome, StepRunContext } from './runStep';
 const COUNTED_ENTRY = '[role="tab"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"]';
 
 const PAGE_POLL_MS = 50;
+const CAPTION_AWAY_MS = 600;
+const TOUR_LAYER = '[data-tour-overlay]';
 
 export interface GuardedAct {
   pressAt?: Point;
@@ -102,4 +106,24 @@ export function guardedPress(context: StepRunContext, target: Element, point: Po
   if (first !== null) return first;
   context.onActed?.();
   return dispatchClick(node, point, () => !context.isCancelled() && blockedNow() === null && sameName(names, target, target, strict)) ? null : target;
+}
+
+function isTourLayer(node: Element | null): boolean {
+  return node !== null && node.closest(TOUR_LAYER) !== null;
+}
+
+async function waitCaptionAway(context: StepRunContext, point: Point): Promise<void> {
+  askCaptionAway();
+  const deadline = performance.now() + CAPTION_AWAY_MS;
+  while (overlayAt(point) !== null && performance.now() < deadline && !context.isCancelled()) await sleep(PAGE_POLL_MS);
+}
+
+/** Moves the cursor to `point` unless it is there, then clicks; when the tour's own caption is on the point it asks it off once, else refuses; returns what is in the way, else null. */
+export async function pressWithCursor(context: StepRunContext, target: Element, point: Point): Promise<Element | null> {
+  if (!isCursorAt(point)) await context.moveCursor(point);
+  if (context.isCancelled()) return target;
+  const blocked = guardedPress(context, target, point);
+  if (!isTourLayer(blocked)) return blocked;
+  await waitCaptionAway(context, point);
+  return context.isCancelled() ? target : guardedPress(context, target, point);
 }

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.31.0
+
+Real input only (TOUR-REAL-INPUT-1) and no click through the tour's own layer (TOUR-OCCLUDE-1):
+
+- Every act waits for the cursor to arrive on the target; a click, a key or a typed letter sent before it arrives is refused (`cursorGate`).
+- Typing is key presses the browser inserts (`keydown`, `insertText`, `keyup`); the tour no longer sets a field value. A menu select opens by a click and its option is clicked after the cursor moves to it.
+- A native `<select>` step is refused: no click can pick in the browser's own list, and the tour never sets its value or fires a made-up change. Use a menu select (`aria-haspopup` + options) for pickers a tour must drive.
+- In Auto mode the caption keeps clear of the target. When the caption or another tour layer still lies on the click point, the tour asks the caption to move off and clicks only once the point shows the target; else the step is refused.
+- Guard: a source scan fails on any value set or made-up input/change event outside the file upload, and on any page event sent outside the click, type and key senders.
+
 ## 1.30.2
 
 - Host vars are kept apart from remembered values (`hostVars` on the step context), so `route` and upload addresses always get the URI-encoded remembered value; 1.30.1 still let the raw value through the run.

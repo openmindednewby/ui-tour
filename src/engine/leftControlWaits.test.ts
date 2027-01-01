@@ -46,7 +46,6 @@ describe('a pause that begins while the field the person left is saving', () => 
   it.each<{ step: TourStep; event: string; html: string }>([
     { step: clickStep, event: 'mousedown', html: '<button data-testid="t">Check</button>' },
     { step: typeStep, event: 'input', html: '<input data-testid="t">' },
-    { step: selectStep, event: 'change', html: '<select data-testid="t"><option value="a">A</option><option value="b">B</option></select>' },
     { step: uploadStep, event: 'change', html: '<input type="file" data-testid="t">' },
   ])('before a $step.action, holds the act until the pause ends', async ({ step, event, html }) => {
     const actedInPause = watchPause(event);

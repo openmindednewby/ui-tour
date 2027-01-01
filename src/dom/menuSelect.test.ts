@@ -1,13 +1,15 @@
 import { chooseMenuOption } from './menuSelect';
 import type { MenuPick } from './menuSelect';
+import { cursorArrived } from './cursorGate';
 import { centreOf, dispatchClick } from './pointer';
 
 const WAIT_MS = 300;
 
 function pickOf(wanted: string): MenuPick {
-  const press = (control: Element): boolean => {
+  const press = (control: Element): Promise<boolean> => {
+    cursorArrived(centreOf(control));
     dispatchClick(control, centreOf(control));
-    return true;
+    return Promise.resolve(true);
   };
   return { wanted, waitMs: WAIT_MS, isCancelled: () => false, press };
 }

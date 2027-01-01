@@ -16,6 +16,24 @@ function visit(node: HTMLElement): void {
   isVisiting = false;
 }
 
+/** Keeps the focus on `node` for typing while a person has the keyboard on the caption; the returned call gives it back, false when the person pressed into the field meanwhile. */
+export function holdFocus(node: HTMLElement): () => boolean {
+  const button = document.activeElement;
+  const stop = new AbortController();
+  let isTaken = false;
+  node.addEventListener('mousedown', () => {
+    isTaken = true;
+  }, { signal: stop.signal });
+  isVisiting = true;
+  node.focus({ preventScroll: true });
+  return () => {
+    stop.abort();
+    isVisiting = false;
+    if (!isTaken && button instanceof HTMLElement) button.focus({ preventScroll: true });
+    return !isTaken;
+  };
+}
+
 /** Focuses a field for the tour; false when a person has the keyboard on the caption, who then keeps the focus. */
 export function focusByTour(node: HTMLElement): boolean {
   if (isKeyboardOnCaption()) {

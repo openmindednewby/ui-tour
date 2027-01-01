@@ -91,14 +91,13 @@ describe('runStep when the target changes before the action', () => {
     expect(document.querySelector('select')?.value).toBe('a');
   });
 
-  it('with a select replaced by another node, picks in the live one', async () => {
+  it('with a native select replaced by another node, refuses the live one and sets no value', async () => {
     const markup = '<select data-testid="target" aria-label="Filter"><option value="a">A</option><option value="b">B</option></select>';
     page(markup);
 
     const outcome = await runStep(contextFor(selectStep, () => page(markup)));
 
-    expect(outcome.kind).toBe(StepOutcomeKind.Ready);
-    expect(document.querySelector('select')?.value).toBe('b');
+    expect({ kind: outcome.kind, value: document.querySelector('select')?.value }).toEqual({ kind: StepOutcomeKind.Refused, value: 'a' });
   });
 
   it('with an upload target relabelled while the file loads in a tour with new flags, refuses the file', async () => {

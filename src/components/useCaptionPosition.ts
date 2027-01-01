@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
+import { onCaptionAway } from '../dom/captionAway';
 import { placeClear } from '../dom/placeClear';
 import { placeCaption } from '../dom/placement';
 import type { CaptionSpot } from '../dom/placement';
@@ -24,15 +25,21 @@ function naturalHeight(node: HTMLElement): number {
 export function useCaptionPosition(rect: TargetRect | null, stepIndex: number, clear = false): CaptionPlacement {
   const ref = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState<CaptionSpot>(START);
+  const [away, setAway] = useState(false);
+  useLayoutEffect(() => {
+    setAway(false);
+    return onCaptionAway(() => setAway(true));
+  }, [stepIndex]);
+  const keepsClear = clear || away;
   const place = useCallback(() => {
     const node = ref.current;
     if (node === null) return;
     const viewport = { width: window.innerWidth, height: window.innerHeight };
-    const next = clear
+    const next = keepsClear
       ? placeClear(rect, { width: node.offsetWidth, height: naturalHeight(node) }, viewport)
       : placeCaption(rect, { width: node.offsetWidth, height: node.offsetHeight }, viewport);
     setPosition((current) => (samePosition(current, next) ? current : next));
-  }, [rect, clear]);
+  }, [rect, keepsClear]);
   useLayoutEffect(() => {
     place();
   }, [place, stepIndex]);

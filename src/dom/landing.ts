@@ -32,9 +32,18 @@ export function isFocusableContainer(node: Element): boolean {
   return !node.matches(WIDGET) && node.matches(FOCUSABLE) && node.hasAttribute('role');
 }
 
+/** The part of the tour's own layer a real click at `point` would land on, else null. */
+export function overlayAt(point: Point): Element | null {
+  return typeof document.elementFromPoint === 'function' ? shadeOf(document.elementFromPoint(point.x, point.y)) : null;
+}
+
+function shadeOf(top: Element | null): Element | null {
+  return top !== null && top.closest(TOUR_OVERLAY) !== null && takesPointer(top) ? top : null;
+}
+
 function hitAt(point: Point): Element | null {
   const top = document.elementFromPoint(point.x, point.y);
-  if (top === null || top.closest(TOUR_OVERLAY) === null || typeof document.elementsFromPoint !== 'function') return top;
+  if (top === null || top.closest(TOUR_OVERLAY) === null || shadeOf(top) !== null || typeof document.elementsFromPoint !== 'function') return top;
   return document.elementsFromPoint(point.x, point.y).find((node) => node.closest(TOUR_OVERLAY) === null) ?? null;
 }
 
@@ -78,6 +87,7 @@ export function landingOf(target: Element, point: Point, mayBeCovered: boolean):
   const direct = own !== null && isCheckable(own) && takesPointer(own) ? own : target;
   if (typeof document.elementFromPoint !== 'function') return { node: direct, blocker: null };
   const hit = hitAt(point);
+  if (shadeOf(hit) !== null) return { node: null, blocker: hit };
   if (hit === null || !target.contains(hit)) return mayBeCovered ? { node: direct, blocker: null } : { node: null, blocker: hit ?? target };
   if (hit === target) return { node: direct, blocker: null };
   const foreign = foreignControlOn(hit, target, own);

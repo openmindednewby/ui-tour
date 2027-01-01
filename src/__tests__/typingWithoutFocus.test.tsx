@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { Modal } from 'react-native';
 import { StepAction } from '../enums/StepAction';
@@ -61,7 +61,10 @@ describe.each(pages)('a field $where the tour types into while the person has th
   it('when the person goes into the field in the middle, hears no blur while they are in it', async () => {
     const { harness, heard } = await typeFromCaption(page, 30);
     await waitFor(() => expect(heard).toContain('input'));
-    act(() => screen.getByTestId('note').focus());
+    act(() => {
+      fireEvent.mouseDown(screen.getByTestId('note'));
+      screen.getByTestId('note').focus();
+    });
 
     act(() => harness.tour().next());
     await act(() => pause(120));

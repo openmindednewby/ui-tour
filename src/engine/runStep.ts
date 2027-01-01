@@ -2,7 +2,8 @@ import { StepAction } from '../enums/StepAction';
 import { StepOutcomeKind } from '../enums/StepOutcomeKind';
 import { TourMode } from '../enums/TourMode';
 import { fetchUpload, fileInputOf, putFile } from '../dom/upload';
-import { chooseOption, optionOf, selectOf } from '../dom/select';
+import { optionOf, selectOf } from '../dom/select';
+import { cursorArrived, cursorGone } from '../dom/cursorGate';
 import { chooseMenuOption } from '../dom/menuSelect';
 import type { WritePolicy } from '../enums/WritePolicy';
 import type { FileFetcher } from '../dom/upload';
@@ -12,7 +13,7 @@ import { waitForTarget } from '../dom/waitForTarget';
 import { bringIntoView } from '../dom/scrollPane';
 import { blockerOf, mayPick, refused } from './actRules';
 import type { StepRules } from './actRules';
-import { guardedAct, guardedPress, pressPoint, waitForPage } from './guardedAct';
+import { guardedAct, pressPoint, pressWithCursor, waitForPage } from './guardedAct';
 import { waitsForUser } from './waitsForUser';
 import { pickText, toggle } from './pickAndToggle';
 import { press } from './pressStep';
@@ -79,9 +80,9 @@ function upload(context: StepRunContext, node: Element): Promise<StepOutcome> {
 
 async function pickInMenu(context: StepRunContext, live: Element, wanted: string): Promise<StepOutcome> {
   const blocks: Element[] = [];
-  const press = (control: Element): boolean => {
+  const press = async (control: Element): Promise<boolean> => {
     const allowed = blockerOf(context, live) === null && mayPick(context, control, wanted);
-    const blocked = allowed ? guardedPress(context, control, centreOf(control)) : control;
+    const blocked = allowed ? await pressWithCursor(context, control, centreOf(control)) : control;
     if (blocked !== null) blocks.push(blocked);
     return blocked === null;
   };
@@ -98,9 +99,7 @@ function pickInSelect(context: StepRunContext, live: Element, control: HTMLSelec
   if (option === null) return MISSING;
   const blocker = mayPick(context, option, wanted) ? blockerOf(context, live, control) : option;
   if (blocker !== null) return refused(blocker);
-  context.onActed?.();
-  chooseOption(control, wanted);
-  return ready(live, true);
+  return refused(control);
 }
 
 function select(context: StepRunContext, node: Element): Promise<StepOutcome> {
@@ -117,7 +116,7 @@ function select(context: StepRunContext, node: Element): Promise<StepOutcome> {
 
 function type(context: StepRunContext, node: Element): Promise<StepOutcome> {
   return guardedAct(context, node, {
-    prepare: () => (context.mode === TourMode.Guide ? Promise.resolve() : context.moveCursor(centreOf(node))),
+    prepare: () => context.moveCursor(centreOf(node)),
     act: async (live) => {
       const mayGoOn = (): boolean => !context.isCancelled() && live.isConnected && blockerOf(context, live) === null;
       const done = await typeValue(live, substitute(context.step.value ?? '', context.vars), context.timing.typeMs, mayGoOn);
@@ -132,8 +131,8 @@ function click(context: StepRunContext, node: Element): Promise<StepOutcome> {
   return guardedAct(context, node, {
     pressAt: point,
     prepare: () => context.moveCursor(point),
-    act: (live) => {
-      const blocked = guardedPress(context, live, pressPoint(live, point));
+    act: async (live) => {
+      const blocked = await pressWithCursor(context, live, pressPoint(live, point));
       return blocked === null ? ready(live, true) : refused(blocked);
     },
   });
@@ -171,7 +170,17 @@ export function isOnRoute(current: string, route: string): boolean {
   return withoutEndSlash(address) === withoutEndSlash(route);
 }
 
+function withCursorGate(context: StepRunContext): StepRunContext {
+  const moveCursor = async (point: Point): Promise<void> => {
+    cursorGone();
+    await context.moveCursor(point);
+    if (!context.isCancelled()) cursorArrived(point);
+  };
+  return { ...context, moveCursor };
+}
+
 export async function runStep(context: StepRunContext): Promise<StepOutcome> {
+  cursorGone();
   const { step } = context;
   const route = step.route === undefined ? undefined : substitute(step.route, addressVars(context));
   if (route !== undefined && !isOnRoute(context.getPathname(), route)) context.navigate(route);
@@ -180,5 +189,5 @@ export async function runStep(context: StepRunContext): Promise<StepOutcome> {
   if (node === null) return { kind: step.optional === true ? StepOutcomeKind.Skip : StepOutcomeKind.Missing };
   bringIntoView(node);
   context.onTarget?.(node);
-  return perform(context, node);
+  return perform(withCursorGate(context), node);
 }

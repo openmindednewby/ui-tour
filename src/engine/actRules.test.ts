@@ -126,7 +126,6 @@ describe('D: names', () => {
 
   it.each([
     { why: 'type', step: typeStep, html: '<label>Note <input data-testid="t" id="x"></label>' },
-    { why: 'select', step: selectStep, html: '<label>State <select data-testid="t" id="x"><option value="a">A</option><option value="b">B</option></select></label>' },
     { why: 'click', step: clickStep, html: '<label>Notify <input type="checkbox" data-testid="t" id="x"></label>' },
   ])('with a field inside its own label, does the $why', async ({ step, html }) => {
     const result = await acts(html, { step });
@@ -135,10 +134,10 @@ describe('D: names', () => {
     expect(result.acted[0]).toBe('x');
   });
 
-  it('with a select whose first option is Delete all, picks the wanted option', async () => {
+  it('with a native select whose first option is Delete all, refuses it as a select no click can pick and sets nothing', async () => {
     const result = await acts('<select data-testid="t" id="s"><option value="a">Delete all</option><option value="b">Paid</option></select>', { step: selectStep });
 
-    expect(result).toEqual({ kind: Ready, acted: ['s', 's'] });
+    expect(result).toEqual({ kind: StepOutcomeKind.Refused, acted: [] });
   });
 });
 
@@ -186,12 +185,12 @@ describe('F: a name that changes in a tour without new flags', () => {
     expect(result.kind).toBe(kind);
   });
 
-  it('on a select whose options load late, still picks', async () => {
+  it('on a native select whose options load late, refuses without setting a value', async () => {
     const addOption = (): void => document.querySelector('select')?.append(new Option('Late', 'late'));
 
     const result = await acts('<select data-testid="t" id="s"><option value="a">A</option><option value="b">B</option></select>', { step: selectStep, while: addOption });
 
-    expect(result.kind).toBe(Ready);
+    expect(result).toEqual({ kind: StepOutcomeKind.Refused, acted: [] });
   });
 });
 

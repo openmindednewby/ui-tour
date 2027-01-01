@@ -36,12 +36,13 @@ function mountButton(name: string): jest.Mock {
 }
 
 describe('runStep with readSafe under write policy None', () => {
-  it('with a flagged select, picks the option', async () => {
+  it('with a flagged native select, still refuses it as no click can pick it and leaves the value', async () => {
     const select = mountFilter();
+    const before = select.value;
 
     const outcome = await runStep(contextFor(filterStep));
 
-    expect({ kind: outcome.kind, value: select.value }).toEqual({ kind: StepOutcomeKind.Ready, value: 'open' });
+    expect({ kind: outcome.kind, value: select.value }).toEqual({ kind: StepOutcomeKind.Refused, value: before });
   });
 
   it.each([undefined, false])('with readSafe %s on a select, refuses and leaves the value', async (readSafe) => {

@@ -1,5 +1,7 @@
 import { keyReceiver, pressKey, pressKeyOf } from '../dom/pressKey';
 import { StepOutcomeKind } from '../enums/StepOutcomeKind';
+import { centreOf } from '../dom/pointer';
+import { refused } from './actRules';
 import { guardedAct } from './guardedAct';
 import type { StepOutcome, StepRunContext } from './runStep';
 
@@ -8,10 +10,10 @@ export function press(context: StepRunContext, node: Element): Promise<StepOutco
   const key = pressKeyOf(context.step.value);
   if (key === null) return Promise.resolve({ kind: StepOutcomeKind.Missing });
   return guardedAct(context, node, {
-    prepare: () => Promise.resolve(),
+    prepare: () => context.moveCursor(centreOf(node)),
     act: (live) => {
       context.onActed?.();
-      pressKey(keyReceiver(live), key);
+      if (!pressKey(keyReceiver(live), key, live)) return refused(live);
       return { kind: StepOutcomeKind.Ready, node: live, clicked: true };
     },
   });

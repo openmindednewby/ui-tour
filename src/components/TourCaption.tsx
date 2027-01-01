@@ -53,7 +53,7 @@ export function TourCaption(): ReactElement | null {
   const stepIndex = active?.step ?? -1;
   const current = tourOf(tour.tours, active);
   const step = current?.steps[stepIndex];
-  const clear = waitsForUser(step) || (active?.mode === TourMode.Auto && tour.features.markBeforePressEnabled);
+  const clear = waitsForUser(step) || active?.mode === TourMode.Auto;
   const { ref, position } = useCaptionPosition(view.rect ?? view.captionRect ?? null, stepIndex, clear);
   if (active === null || current === null || step === undefined) return null;
   const last = stepIndex === current.steps.length - 1;
