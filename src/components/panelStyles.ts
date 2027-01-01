@@ -30,6 +30,10 @@ export function titleStyle(theme: TourTheme): CSSProperties {
   return { margin: '0 0 4px', fontSize: 20, fontWeight: 700, color: theme.onSurface };
 }
 
+export function noticeStyle(theme: TourTheme): CSSProperties {
+  return { margin: '8px 0 12px', padding: '10px 12px', border: `1px solid ${theme.accent}`, borderRadius: theme.radius, color: theme.onSurface, fontWeight: 600 };
+}
+
 export function mutedStyle(theme: TourTheme): CSSProperties {
   return { margin: 0, color: theme.muted, fontSize: 13 };
 }

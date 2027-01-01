@@ -105,7 +105,7 @@ noteTourLink('my-tour-link');
 Call it once where the app starts, before the sign-in, and give the same key to `AppTours`:
 
 ```tsx
-<AppTours {...tourProps} link={{ storageKey: 'my-tour-link', onRefused: () => toastInfo(FM('tours.notHere')) }} />
+<AppTours {...tourProps} link={{ storageKey: 'my-tour-link', onRefused: () => FM('tours.notHere') }} />
 ```
 
 Without Expo Router, mount `<TourDeepLink storageKey="my-tour-link" />` inside `TourProvider`.
@@ -118,7 +118,7 @@ Without Expo Router, mount `<TourDeepLink storageKey="my-tour-link" />` inside `
 | `defaultMode` | The mode of a link without one, default the first of `modes` |
 | `mayAutoStart(tour)` | `false`: the link starts nothing, it opens the tour list at that tour |
 | `isAvailable(tour)` | `false`: the tour is refused |
-| `onRefused(tourId, reason)` | `reason` is `unknown` (not in `tours`) or `unavailable`; the tour list opens too and covers the page, so render the notice inside `<AboveTourList>`. `tourId` is text from the link: never use it as HTML or as an address |
+| `onRefused(tourId, reason)` | Returns the sentence the tour list shows when it opens instead of the tour. `reason` is `unknown` (not in `tours`) or `unavailable`. `tourId` is text from the link: never use it as HTML or as an address |
 
 A link only starts a tour whose id is in `tours`, never opens an address, and never starts a tour that may write in Auto: that one starts as Guide me.
 

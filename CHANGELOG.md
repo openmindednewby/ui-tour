@@ -8,7 +8,7 @@ Links that open a tour, for every app (README, "Links that open a tour"):
 - `TourDeepLink` / `useTourDeepLink` take options: `storageKey`, `keepMs`, `ready`, `defaultMode`, `mayAutoStart`, `isAvailable`, `onRefused`. Without options they work as before.
 - `AppTours` takes `link` with the same options and also clears the parameters the router holds.
 - `showInPicker(tourId, mode?)` opens the tour list at one tour, with the focus on its start button.
-- `AboveTourList` shows its children, such as the app's notices, above the open tour list.
+- `tellInPicker(notice)` opens the tour list with a sentence above the tours; a refused link uses it for the text `onRefused` returns.
 - `buildTourLink(address, tourId, mode?)` and `listTourLinks(tours)` for a page or file with links.
 
 ## Unreleased

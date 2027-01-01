@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { FormEvent, ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { useTour } from '../context/TourContext';
 import { formatLabel } from '../labels';
 import { filterTours } from './filterTours';
-import { backdropStyle, mutedStyle, panelStyle, searchInputStyle, titleStyle } from './panelStyles';
+import { backdropStyle, mutedStyle, noticeStyle, panelStyle, searchInputStyle, titleStyle } from './panelStyles';
 import { groupTours, PickerGroup } from './PickerGroup';
 import { TourButton } from './TourButton';
 
@@ -17,12 +17,13 @@ function toggled(set: ReadonlySet<string>, key: string): Set<string> {
 
 /** Tour list grouped by category with a search field; opens from `openPicker()` or F2 with the focus on the search, or from `showInPicker(tourId)` at that tour. */
 export function TourPicker(): ReactElement | null {
-  const { pickerOpen, pickerTour, closePicker, tours, theme, labels, modes, start } = useTour();
+  const { pickerOpen, pickerTour, pickerNotice, closePicker, tours, theme, labels, modes, start } = useTour();
   const [query, setQuery] = useState('');
   const matches = useMemo(() => filterTours(tours, query), [tours, query]);
   const groups = useMemo(() => groupTours(matches), [matches]);
   const searching = query.trim() !== '';
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set(groupTours(tours).slice(0, 1).map((group) => group.category)));
+  const noticeId = useId();
   const searchRef = useRef<HTMLInputElement>(null);
   const shownCategory = tours.find((tour) => tour.id === pickerTour?.tourId)?.category;
   useEffect(() => {
@@ -46,8 +47,9 @@ export function TourPicker(): ReactElement | null {
         if (event.target === event.currentTarget) closePicker();
       }}
     >
-      <div role="dialog" aria-modal="true" aria-label={labels.pickerTitle} data-testid="tour-picker" style={panelStyle(theme)}>
+      <div role="dialog" aria-modal="true" aria-label={labels.pickerTitle} aria-describedby={pickerNotice === '' ? undefined : noticeId} data-testid="tour-picker" style={panelStyle(theme)}>
         <h2 style={titleStyle(theme)}>{labels.pickerTitle}</h2>
+        {pickerNotice === '' ? null : <p id={noticeId} role="status" data-testid="tour-picker-notice" style={noticeStyle(theme)}>{pickerNotice}</p>}
         <p style={mutedStyle(theme)}>{labels.pickerIntro}</p>
         <form role="search" onSubmit={startFirstMatch}>
           <input

@@ -19,8 +19,8 @@ export interface TourDeepLinkOptions {
   /** False opens the tour list at the tour, and the person presses start. */
   mayAutoStart?: (tour: Tour) => boolean;
   isAvailable?: (tour: Tour) => boolean;
-  /** The list opens as well. `tourId` is text from the link: never use it as HTML or as an address. */
-  onRefused?: (tourId: string, reason: TourLinkRefusal) => void;
+  /** The list opens with the sentence this returns. `tourId` is text from the link: never use it as HTML or as an address. */
+  onRefused?: (tourId: string, reason: TourLinkRefusal) => string;
 }
 
 function takeWish({ storageKey, keepMs, onRefused }: TourDeepLinkOptions, tours: readonly Tour[]): TourWish | null {
@@ -44,8 +44,8 @@ function modeFor(wish: TourWish, tour: Tour, defaultMode: TourMode | undefined, 
 function follow(wish: TourWish, options: TourDeepLinkOptions, context: TourContextValue): void {
   const tour = context.tours.find((candidate) => candidate.id === wish.tourId);
   if (tour === undefined || options.isAvailable?.(tour) === false) {
-    options.onRefused?.(wish.tourId, tour === undefined ? TourLinkRefusal.Unknown : TourLinkRefusal.Unavailable);
-    context.openPicker();
+    const reason = tour === undefined ? TourLinkRefusal.Unknown : TourLinkRefusal.Unavailable;
+    context.tellInPicker(options.onRefused?.(wish.tourId, reason) ?? '');
     return;
   }
   const mode = modeFor(wish, tour, options.defaultMode, context);

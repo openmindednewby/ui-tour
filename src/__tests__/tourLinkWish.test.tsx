@@ -1,6 +1,5 @@
 import { act, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { AboveTourList } from '../components/AboveTourList';
 import { TourDeepLink } from '../components/TourDeepLink';
 import { TourPicker } from '../components/TourPicker';
 import { TourProvider } from '../components/TourProvider';
@@ -158,35 +157,30 @@ describe('TourDeepLink with a storage key', () => {
     ['an address as id', 'https://evil.example/', TourLinkRefusal.Unknown],
     ['a tour that is not available', 'payees', TourLinkRefusal.Unavailable],
   ])('with %s, starts nothing, says why and opens the list', (_what, id, reason) => {
-    const onRefused = jest.fn();
+    const onRefused = jest.fn(() => 'Why not.');
     openLink(`/?tour=${encodeURIComponent(id)}`);
 
     render(tree({ onRefused, isAvailable: () => false }));
 
     expect(onRefused.mock.calls).toEqual([[id, reason]]);
-    expect([playing(), engine.pickerOpen, addressNow()]).toEqual([null, true, '/']);
+    expect([playing(), screen.getByTestId('tour-picker-notice').textContent, addressNow()]).toEqual([null, 'Why not.', '/']);
+    expect(screen.getByTestId('tour-picker')).toHaveAccessibleDescription('Why not.');
   });
 });
 
 describe('the tour list after a link', () => {
-  it('with a notice in AboveTourList, lies below the notice', () => {
-    openLink('/?tour=no-such-tour');
-    render(tree({}));
-    render(<AboveTourList><p>why not</p></AboveTourList>);
-
-    const layer = screen.getByText('why not').parentElement;
-
-    expect(Number(layer?.style.zIndex)).toBeGreaterThan(Number(screen.getByTestId('tour-picker-backdrop').style.zIndex));
-  });
-
-  it('when opened again by hand, starts at the search', () => {
-    openLink('/?tour=missing');
-    render(tree({ mayAutoStart: () => false }));
+  it.each([
+    ['of a tour it showed', '/?tour=missing'],
+    ['of a refused tour', '/?tour=no-such-tour'],
+  ])('%s, when opened again by hand, starts at the search without a notice', (_what, address) => {
+    openLink(address);
+    render(tree({ mayAutoStart: () => false, onRefused: () => 'Why not.' }));
     act(() => engine.closePicker());
 
     act(() => engine.openPicker());
 
     expect(screen.getByTestId('tour-picker-search')).toHaveFocus();
+    expect(screen.queryByTestId('tour-picker-notice')).toBeNull();
   });
 });
 

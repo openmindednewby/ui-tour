@@ -2,7 +2,6 @@ export { TourProvider } from './components/TourProvider';
 export type { TourProviderProps } from './components/TourProvider';
 export { TourPicker } from './components/TourPicker';
 export { FirstRunOffer } from './components/FirstRunOffer';
-export { AboveTourList } from './components/AboveTourList';
 export { TourDeepLink } from './components/TourDeepLink';
 export { useTourDeepLink } from './hooks/useTourDeepLink';
 export type { TourDeepLinkOptions } from './hooks/useTourDeepLink';

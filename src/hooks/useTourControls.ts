@@ -21,6 +21,7 @@ export interface TourControls {
   paused: boolean;
   pickerOpen: boolean;
   pickerTour: PickerTour | null;
+  pickerNotice: string;
   skipped: number;
   start: (tourId: string, mode: TourMode) => void;
   next: () => void;
@@ -31,6 +32,8 @@ export interface TourControls {
   openPicker: () => void;
   /** Opens the tour list with this tour in view and the focus on its start button. */
   showInPicker: (tourId: string, mode?: TourMode) => void;
+  /** Opens the tour list with a sentence above the tours, such as why a link did not start. */
+  tellInPicker: (notice: string) => void;
   closePicker: () => void;
 }
 
@@ -44,6 +47,7 @@ export function useTourControls(options: ControlsOptions): TrackedControls {
   const [paused, setPaused] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerTour, setPickerTour] = useState<PickerTour | null>(null);
+  const [pickerNotice, setPickerNotice] = useState('');
   const [skipped, setSkipped] = useState(0);
   const skippedSteps = useRef(new Set<number>());
   const activeRef = useRef(active);
@@ -108,17 +112,17 @@ export function useTourControls(options: ControlsOptions): TrackedControls {
 
   const end = useCallback(() => close(TourEventType.Quit), [close]);
   const togglePause = useCallback(() => setPaused((value) => !value), []);
-  const openPicker = useCallback(() => {
-    setPickerTour(null);
+  const open = useCallback((tour: PickerTour | null, notice: string) => {
+    setPickerTour(tour);
+    setPickerNotice(notice);
     setPickerOpen(true);
   }, []);
-  const showInPicker = useCallback((tourId: string, mode?: TourMode) => {
-    setPickerTour({ tourId, mode });
-    setPickerOpen(true);
-  }, []);
+  const openPicker = useCallback(() => open(null, ''), [open]);
+  const showInPicker = useCallback((tourId: string, mode?: TourMode) => open({ tourId, mode }, ''), [open]);
+  const tellInPicker = useCallback((notice: string) => open(null, notice), [open]);
   const closePicker = useCallback(() => setPickerOpen(false), []);
 
   const isCurrent = useCallback((candidate: ActiveTour) => activeRef.current === candidate, []);
 
-  return { controls: { active, paused, pickerOpen, pickerTour, skipped, start, next, skipOptional, back, end, togglePause, openPicker, showInPicker, closePicker }, isCurrent };
+  return { controls: { active, paused, pickerOpen, pickerTour, pickerNotice, skipped, start, next, skipOptional, back, end, togglePause, openPicker, showInPicker, tellInPicker, closePicker }, isCurrent };
 }
