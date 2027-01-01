@@ -119,6 +119,7 @@ export function useStepRunner(options: StepRunnerOptions): StepRunner {
       mode: active.mode,
       vars: varsOf(),
       remembered: remembered.current.vars,
+      hostVars: latest.vars,
       timing: latest.timing,
       writePolicy,
       currentRules: () => rulesOf(optionsRef.current, active),

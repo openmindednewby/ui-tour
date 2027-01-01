@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.30.2
+
+- Host vars are kept apart from remembered values (`hostVars` on the step context), so `route` and upload addresses always get the URI-encoded remembered value; 1.30.1 still let the raw value through the run.
+
 ## 1.30.1
 
 Safety of remembered values (security review of 1.30.0):

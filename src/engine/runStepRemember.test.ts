@@ -87,7 +87,7 @@ describe('runStep safety of remembered values', () => {
     const step: TourStep = { route: '/items/{ref}', target: 'made', text: 'Go', action: StepAction.None };
     const { context } = contextFor(step);
 
-    await runStep({ ...context, remembered: { ref: 'a/../b?x' } });
+    await runStep({ ...context, vars: { ref: 'a/../b?x' }, hostVars: {}, remembered: { ref: 'a/../b?x' } });
 
     expect(context.navigate).toHaveBeenCalledWith('/items/a%2F..%2Fb%3Fx');
   });
@@ -96,7 +96,7 @@ describe('runStep safety of remembered values', () => {
     const step: TourStep = { route: '/items/{ref}', target: 'made', text: 'Go', action: StepAction.None };
     const { context } = contextFor(step, { ref: 'host' });
 
-    await runStep({ ...context, remembered: { ref: 'kept' } });
+    await runStep({ ...context, vars: { ref: 'kept' }, hostVars: { ref: 'host' }, remembered: { ref: 'kept' } });
 
     expect(context.navigate).toHaveBeenCalledWith('/items/host');
   });

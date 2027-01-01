@@ -36,12 +36,13 @@ export interface StepRunContext {
   onTarget?: (node: Element) => void;
   onRemember?: (name: string, value: string) => void;
   remembered?: TourVars;
+  hostVars?: TourVars;
 }
 
 /** Variables for an address: host vars as given, remembered values URI-encoded; a host var always wins. */
-export function addressVars(context: Pick<StepRunContext, 'vars' | 'remembered'>): TourVars {
+export function addressVars(context: Pick<StepRunContext, 'vars' | 'remembered' | 'hostVars'>): TourVars {
   const encoded = Object.fromEntries(Object.entries(context.remembered ?? {}).map(([key, value]) => [key, value === undefined ? undefined : encodeURIComponent(value)]));
-  return { ...encoded, ...context.vars };
+  return { ...encoded, ...(context.hostVars ?? context.vars) };
 }
 
 export type StepOutcome =
