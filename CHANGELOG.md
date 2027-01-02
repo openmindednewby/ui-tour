@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.32.0
+
+Four caption spots (TOUR-PLACE-1):
+
+- The caption takes the first of top, bottom, left and right of the target that holds it inside the window, in every mode; when none does it is made shorter; it never covers the target.
+- The caption is placed once per step; it moves again only when the window or the caption itself resizes, or the engine asks it off the target it must press (the ask now carries that target). Target moves and page scrolls no longer make it jump.
+- In Auto mode a step whose own click was done goes to the next step at once instead of waiting the reading time.
+
 ## 1.31.0
 
 Real input only (TOUR-REAL-INPUT-1) and no click through the tour's own layer (TOUR-OCCLUDE-1):
