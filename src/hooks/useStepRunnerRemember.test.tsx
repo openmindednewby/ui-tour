@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 
 import { DEFAULT_TIMING, NO_FEATURES } from '../constants';
 import { StepAction } from '../enums/StepAction';
@@ -37,7 +37,7 @@ describe('useStepRunner with a remembered value', () => {
     await settle();
     view.rerender({ active: at(2) });
 
-    await settle();
+    await waitFor(() => { expect(fetchSpy).toHaveBeenCalled(); });
 
     expect({ route: navigate.mock.calls[0]?.[0], file: fetchSpy.mock.calls[0]?.[0] }).toEqual({ route: '/go/a%2F..%2Fb%3Fx', file: '/files/a%2F..%2Fb%3Fx' });
   });
