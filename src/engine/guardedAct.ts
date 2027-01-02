@@ -2,7 +2,7 @@ import { tellLeftControl } from '../dom/leftControl';
 import { findTarget } from '../dom/findTarget';
 import { askCaptionAway } from '../dom/captionAway';
 import { isCursorAt } from '../dom/cursorGate';
-import { isCovered, landingOf, overlayAt } from '../dom/landing';
+import { coverOf, isCovered, landingOf, overlayAt } from '../dom/landing';
 import { namesOf, withoutCount } from '../dom/names';
 import { centreOf, dispatchClick, isPointIn, rectOf } from '../dom/pointer';
 import { sleep } from '../dom/waitForTarget';
@@ -41,8 +41,8 @@ export function pressPoint(node: Element, point: Point): Point {
   return isPointIn(node, point) ? point : centreOf(node);
 }
 
-function isInTheWay(context: StepRunContext, node: Element, pressAt?: Point): boolean {
-  return pressAt !== undefined && isStrict(context) && isCovered(node, pressPoint(node, pressAt));
+function isInTheWay(node: Element, pressAt?: Point): boolean {
+  return pressAt !== undefined && isCovered(node, pressPoint(node, pressAt));
 }
 
 async function settleLeftControl(next: Element): Promise<boolean> {
@@ -65,7 +65,7 @@ export async function waitForPage(context: StepRunContext, find: () => Element |
     await context.whileHeld?.();
     if (context.isCancelled()) return null;
     const node = find();
-    const isReady = node !== null && !isInTheWay(context, node, pressAt);
+    const isReady = node !== null && !isInTheWay(node, pressAt);
     if (!isReady && waited < waitMs) waited += await timePolling();
     else if (node === null || !(await settleLeftControl(node))) return node;
   }
@@ -99,7 +99,7 @@ export async function guardedAct(context: StepRunContext, node: Element, { prepa
 export function guardedPress(context: StepRunContext, target: Element, point: Point): Element | null {
   const strict = isStrict(context);
   const names = namesOf(target);
-  const { node, blocker } = landingOf(target, point, !strict);
+  const { node, blocker } = landingOf(target, point);
   if (node === null) return blocker ?? target;
   const blockedNow = (): Element | null => blockerOf(context, target, node);
   const first = blockedNow();
@@ -126,4 +126,12 @@ export async function pressWithCursor(context: StepRunContext, target: Element, 
   if (!isTourLayer(blocked)) return blocked;
   await waitCaptionAway(context, target, point);
   return context.isCancelled() ? target : guardedPress(context, target, point);
+}
+
+/** What covers `target` at `point` after the tour's own caption is asked off it once; null when `target` is topmost there. */
+export async function coverAfterCaption(context: StepRunContext, target: Element, point: Point): Promise<Element | null> {
+  const cover = coverOf(target, point);
+  if (!isTourLayer(cover)) return cover;
+  await waitCaptionAway(context, target, point);
+  return context.isCancelled() ? target : coverOf(target, point);
 }

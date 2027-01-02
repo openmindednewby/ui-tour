@@ -80,10 +80,10 @@ describe('B: what the browser would hit', () => {
     expect(result).toEqual({ kind: Refused, acted: [] });
   });
 
-  it('when something else covers the target of a tour without new flags, clicks the target itself', async () => {
+  it('when something else covers the target of a tour without new flags, refuses and clicks nothing', async () => {
     const result = await acts('<button data-testid="t" id="b">Open</button><div id="toast">Saved</div>', { hit: 'toast' });
 
-    expect(result).toEqual({ kind: Ready, acted: ['b'] });
+    expect(result).toEqual({ kind: Refused, acted: [] });
   });
 });
 
