@@ -33,7 +33,7 @@ module.exports = {
   },
   overrides: [
     {
-      files: ['src/engine/runStepRerender.test.ts'],
+      files: ['src/engine/runStepRerender.test.ts', 'jest.setup.ts'],
       parserOptions: { project: './tsconfig.test.json' },
       env: { jest: true },
     },
