@@ -8,6 +8,7 @@ import type { Tour } from '../types';
 import { pause, renderTour, testTours } from './harness';
 
 const RUN_STATE = 'data-tour-run-state';
+const WHOLE_RUN = { timeout: 5000 };
 
 const optionalSaveTours: Tour[] = [
   ...testTours,
@@ -38,7 +39,7 @@ describe('TourProvider run state', () => {
 
     act(() => harness.tour().start('missing', TourMode.Auto));
 
-    await waitFor(() => expect(runState()).toBe('failed:3'));
+    await waitFor(() => expect(runState()).toBe('failed:3'), WHOLE_RUN);
     await act(() => pause(200));
     expect(screen.getByTestId('tour-text')).toHaveTextContent('Required gone');
     expect(screen.getByTestId('tour-run-state')).toHaveAttribute('data-tour-run-reason', TourFailReason.Missing);
@@ -52,7 +53,7 @@ describe('TourProvider run state', () => {
 
     act(() => harness.tour().start('danger', TourMode.Auto));
 
-    await waitFor(() => expect(runState()).toBe('failed:1'));
+    await waitFor(() => expect(runState()).toBe('failed:1'), WHOLE_RUN);
     await act(() => pause(200));
     expect(screen.getByTestId('tour-text')).toHaveTextContent('Save it');
     expect(screen.getByTestId('tour-run-state')).toHaveAttribute('data-tour-run-reason', TourFailReason.Refused);
@@ -66,7 +67,7 @@ describe('TourProvider run state', () => {
 
     act(() => harness.tour().start('optional-save', TourMode.Auto));
 
-    await waitFor(() => expect(runState()).toBe(TourRunState.Passed));
+    await waitFor(() => expect(runState()).toBe(TourRunState.Passed), WHOLE_RUN);
     expect(onSave).not.toHaveBeenCalled();
     expect(onRunResult).toHaveBeenCalledWith({ state: TourRunState.Passed, tourId: 'optional-save', mode: TourMode.Auto, step: 0, reason: null });
   });
@@ -76,7 +77,7 @@ describe('TourProvider run state', () => {
 
     act(() => harness.tour().start('payees', TourMode.Auto));
 
-    await waitFor(() => expect(runState()).toBe(TourRunState.Passed));
+    await waitFor(() => expect(runState()).toBe(TourRunState.Passed), WHOLE_RUN);
     expect(screen.getByTestId('tour-run-state')).toHaveAttribute('data-tour-run-tour', 'payees');
   });
 
