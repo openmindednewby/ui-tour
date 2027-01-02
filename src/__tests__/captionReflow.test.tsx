@@ -36,6 +36,11 @@ function captionTop(): number {
   return Number.parseFloat(screen.getByTestId('tour-caption').style.top);
 }
 
+function captionBottom(): number {
+  const maxHeight = Number.parseFloat(screen.getByTestId('tour-caption').style.maxHeight);
+  return captionTop() + Math.min(captionHeight, Number.isNaN(maxHeight) ? captionHeight : maxHeight);
+}
+
 describe('TourCaption placement', () => {
   beforeEach(() => {
     sessionStorage.clear();
@@ -58,7 +63,7 @@ describe('TourCaption placement', () => {
     act(() => observed.forEach((callback) => callback([], {} as ResizeObserver)));
 
     expect(captionTop()).toBeGreaterThanOrEqual(0);
-    expect(captionTop() + captionHeight).toBeLessThanOrEqual(640);
+    expect(captionBottom()).toBeLessThanOrEqual(640);
   });
 
   it('when the window shrinks after the caption was placed, moves it back inside the viewport', async () => {
@@ -72,6 +77,6 @@ describe('TourCaption placement', () => {
       window.dispatchEvent(new Event('resize'));
     });
 
-    expect(captionTop() + captionHeight).toBeLessThanOrEqual(320);
+    expect(captionBottom()).toBeLessThanOrEqual(320);
   });
 });

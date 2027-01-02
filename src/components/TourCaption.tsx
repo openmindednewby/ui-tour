@@ -1,7 +1,6 @@
 import type { ReactElement } from 'react';
 import { substitute } from '../dom/text';
 import { tourOf } from '../engine/stepEffects';
-import { waitsForUser } from '../engine/waitsForUser';
 import { runStateAttribute } from '../engine/tourRun';
 import { StepAction } from '../enums/StepAction';
 import { StepPhase } from '../enums/StepPhase';
@@ -53,8 +52,7 @@ export function TourCaption(): ReactElement | null {
   const stepIndex = active?.step ?? -1;
   const current = tourOf(tour.tours, active);
   const step = current?.steps[stepIndex];
-  const clear = waitsForUser(step) || active?.mode === TourMode.Auto;
-  const { ref, position } = useCaptionPosition(view.rect ?? view.captionRect ?? null, stepIndex, clear);
+  const { ref, position } = useCaptionPosition(view.rect ?? view.captionRect ?? null, stepIndex);
   if (active === null || current === null || step === undefined) return null;
   const last = stepIndex === current.steps.length - 1;
   const missing = view.phase === StepPhase.Missing;

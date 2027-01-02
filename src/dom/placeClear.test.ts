@@ -51,3 +51,47 @@ describe('placeClear', () => {
     expect(spot.top + size.height).toBeLessThanOrEqual(phone.height);
   });
 });
+
+describe('placeClear side order', () => {
+  it('with room on every side, places the caption above the target', () => {
+    const rect = { left: 500, top: 400, width: 100, height: 40 };
+
+    const spot = placeClear(rect, { width: 200, height: 100 }, desktop);
+
+    expect(spot).toEqual({ left: 450, top: 284 });
+  });
+
+  it('with room only to the left and right, places the caption left of the target', () => {
+    const rect = { left: 600, top: 20, width: 100, height: 760 };
+
+    const spot = placeClear(rect, { width: 300, height: 100 }, desktop);
+
+    expect(spot).toEqual({ left: 284, top: 350 });
+  });
+
+  it('with room only to the right, places the caption right of the target', () => {
+    const rect = { left: 100, top: 20, width: 100, height: 760 };
+
+    const spot = placeClear(rect, { width: 300, height: 100 }, desktop);
+
+    expect(spot).toEqual({ left: 216, top: 350 });
+  });
+
+  it('with the same target laid out again, gives the same spot every time', () => {
+    const rect = { left: 40, top: 300, width: 200, height: 44 };
+    const size = { width: 336, height: 180 };
+
+    const spots = Array.from({ length: 5 }, () => placeClear(rect, size, phone));
+
+    expect(new Set(spots.map((spot) => JSON.stringify(spot))).size).toBe(1);
+  });
+
+  it('with targets all over a phone screen, never covers the target', () => {
+    const size = { width: 336, height: 220 };
+    const rects = Array.from({ length: 15 }, (_, row) => Array.from({ length: 5 }, (__, col) => ({ left: col * 60, top: row * 40, width: 60, height: 44 }))).flat();
+
+    const covering = rects.filter((rect) => overlaps(placeClear(rect, size, phone), size, rect));
+
+    expect(covering).toEqual([]);
+  });
+});

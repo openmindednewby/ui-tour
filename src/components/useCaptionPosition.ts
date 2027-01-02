@@ -1,9 +1,8 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { onCaptionAway } from '../dom/captionAway';
 import { placeClear } from '../dom/placeClear';
-import { placeCaption } from '../dom/placement';
-import type { CaptionSpot } from '../dom/placement';
+import type { CaptionSpot, Size } from '../dom/placement';
 import type { TargetRect } from '../types';
 
 const START: CaptionSpot = { left: 12, top: 12 };
@@ -11,6 +10,12 @@ const START: CaptionSpot = { left: 12, top: 12 };
 export interface CaptionPlacement {
   ref: RefObject<HTMLDivElement | null>;
   position: CaptionSpot;
+}
+
+interface AwayAsk {
+  step: number;
+  target: TargetRect | null;
+  count: number;
 }
 
 function samePosition(a: CaptionSpot, b: CaptionSpot): boolean {
@@ -21,39 +26,38 @@ function naturalHeight(node: HTMLElement): number {
   return Math.max(node.offsetHeight, node.scrollHeight + node.offsetHeight - node.clientHeight);
 }
 
-/** Keeps the caption beside its target and inside the viewport; `clear` also keeps it off the target. */
-export function useCaptionPosition(rect: TargetRect | null, stepIndex: number, clear = false): CaptionPlacement {
+function viewportNow(): Size {
+  return { width: window.innerWidth, height: window.innerHeight };
+}
+
+/** Places the caption once per step beside its target, never on it; again only when the window or caption resizes or the engine asks it off the target. */
+export function useCaptionPosition(rect: TargetRect | null, stepIndex: number): CaptionPlacement {
   const ref = useRef<HTMLDivElement>(null);
+  const placedFor = useRef('');
   const [position, setPosition] = useState<CaptionSpot>(START);
-  const [away, setAway] = useState(false);
+  const [away, setAway] = useState<AwayAsk>({ step: -1, target: null, count: 0 });
+  const [viewport, setViewport] = useState<Size>(viewportNow);
+  const [grown, setGrown] = useState(0);
+  useLayoutEffect(() => onCaptionAway((target) => setAway((current) => ({ step: stepIndex, target: target ?? null, count: current.count + 1 }))), [stepIndex]);
   useLayoutEffect(() => {
-    setAway(false);
-    return onCaptionAway(() => setAway(true));
-  }, [stepIndex]);
-  const keepsClear = clear || away;
-  const place = useCallback(() => {
+    const onResize = (): void => setViewport(viewportNow());
     const node = ref.current;
-    if (node === null) return;
-    const viewport = { width: window.innerWidth, height: window.innerHeight };
-    const next = keepsClear
-      ? placeClear(rect, { width: node.offsetWidth, height: naturalHeight(node) }, viewport)
-      : placeCaption(rect, { width: node.offsetWidth, height: node.offsetHeight }, viewport);
-    setPosition((current) => (samePosition(current, next) ? current : next));
-  }, [rect, keepsClear]);
-  useLayoutEffect(() => {
-    place();
-  }, [place, stepIndex]);
-  useLayoutEffect(() => {
-    const node = ref.current;
-    window.addEventListener('resize', place);
-    window.addEventListener('scroll', place, true);
-    const observer = typeof ResizeObserver === 'undefined' || node === null ? null : new ResizeObserver(place);
+    const observer = typeof ResizeObserver === 'undefined' || node === null ? null : new ResizeObserver(() => setGrown(naturalHeight(node)));
     if (node !== null) observer?.observe(node);
+    window.addEventListener('resize', onResize);
     return () => {
-      window.removeEventListener('resize', place);
-      window.removeEventListener('scroll', place, true);
+      window.removeEventListener('resize', onResize);
       observer?.disconnect();
     };
-  }, [place, stepIndex]);
+  }, [stepIndex]);
+  const ask = away.step === stepIndex ? away : null;
+  const key = [stepIndex, rect === null ? 'none' : 'target', ask?.count ?? 0, viewport.width, viewport.height, grown].join('|');
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (node === null || placedFor.current === key) return;
+    placedFor.current = key;
+    const next = placeClear(ask?.target ?? rect, { width: node.offsetWidth, height: naturalHeight(node) }, viewport);
+    setPosition((current) => (samePosition(current, next) ? current : next));
+  }, [key, ask?.target, rect, viewport]);
   return { ref, position };
 }

@@ -54,6 +54,11 @@ export function applyOutcome(
     setView({ phase: StepPhase.Refused, rect: rectOf(outcome.node), refusedName: outcome.name });
   } else if (outcome.kind === StepOutcomeKind.Ready) {
     nodeRef.current = outcome.clicked ? null : outcome.node;
-    setView((current) => ({ phase: StepPhase.Ready, rect: outcome.clicked ? null : rectOf(outcome.node), refusedName: '', captionRect: current.rect }));
+    setView((current) => ({ phase: StepPhase.Ready, rect: outcome.clicked ? null : rectOf(outcome.node), refusedName: '', captionRect: current.rect, acted: outcome.clicked }));
   }
+}
+
+/** How long Auto waits before the next step: at once after the step's own action, else the reading time. */
+export function autoDelayOf(view: StepView, autoMs: number): number {
+  return view.acted === true ? 0 : autoMs;
 }

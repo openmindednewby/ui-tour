@@ -120,6 +120,7 @@ export interface StepView {
   rect: TargetRect | null;
   refusedName: string;
   captionRect?: TargetRect | null;
+  acted?: boolean;
 }
 
 /** Opt-in tour behaviour; every feature is off by default. */

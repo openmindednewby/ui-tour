@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { TourMode } from '../enums/TourMode';
 import type { TourContextValue } from '../context/TourContext';
-import { stepOf } from '../engine/stepEffects';
+import { autoDelayOf, stepOf } from '../engine/stepEffects';
 import { liveTargetHolds } from '../engine/liveTargetHolds';
 import { waitsForUser } from '../engine/waitsForUser';
 import { StepPhase } from '../enums/StepPhase';
@@ -52,7 +52,7 @@ export function useTourEngine(options: TourEngineOptions): TourContextValue {
   const awaitingAction = waitingForUser || userStepLoads || guideAwaits || showClickPending(active, phase, action, autoBlocks);
   useTourKeys(controls, { nextBlocked: awaitingAction, fieldKeys: features.fieldKeysEnabled || userActs, isPersonsTarget: (node) => userActs && isInTarget(node) });
   useRunWatch(active, phase, tracker);
-  useAutoAdvance(userActs ? null : active, phase, paused, timing.autoMs, controls.next);
+  useAutoAdvance(userActs ? null : active, phase, paused, autoDelayOf(runner.view, timing.autoMs), controls.next);
   useRectTracking(phase, runner.refreshRect);
   const labels = useMemo(() => ({ ...defaultTourLabels, ...options.labels }), [options.labels]);
   return {

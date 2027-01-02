@@ -4,7 +4,7 @@ import { askCaptionAway } from '../dom/captionAway';
 import { isCursorAt } from '../dom/cursorGate';
 import { isCovered, landingOf, overlayAt } from '../dom/landing';
 import { namesOf, withoutCount } from '../dom/names';
-import { centreOf, dispatchClick, isPointIn } from '../dom/pointer';
+import { centreOf, dispatchClick, isPointIn, rectOf } from '../dom/pointer';
 import { sleep } from '../dom/waitForTarget';
 import { StepOutcomeKind } from '../enums/StepOutcomeKind';
 import type { Point } from '../types';
@@ -112,8 +112,8 @@ function isTourLayer(node: Element | null): boolean {
   return node !== null && node.closest(TOUR_LAYER) !== null;
 }
 
-async function waitCaptionAway(context: StepRunContext, point: Point): Promise<void> {
-  askCaptionAway();
+async function waitCaptionAway(context: StepRunContext, target: Element, point: Point): Promise<void> {
+  askCaptionAway(rectOf(target));
   const deadline = performance.now() + CAPTION_AWAY_MS;
   while (overlayAt(point) !== null && performance.now() < deadline && !context.isCancelled()) await sleep(PAGE_POLL_MS);
 }
@@ -124,6 +124,6 @@ export async function pressWithCursor(context: StepRunContext, target: Element, 
   if (context.isCancelled()) return target;
   const blocked = guardedPress(context, target, point);
   if (!isTourLayer(blocked)) return blocked;
-  await waitCaptionAway(context, point);
+  await waitCaptionAway(context, target, point);
   return context.isCancelled() ? target : guardedPress(context, target, point);
 }
