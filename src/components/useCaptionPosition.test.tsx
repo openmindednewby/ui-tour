@@ -60,3 +60,27 @@ describe('useCaptionPosition', () => {
     expect(covers(spotOf(), target)).toBe(false);
   });
 });
+
+describe('useCaptionPosition with a tall caption', () => {
+  const TALL = { width: 300, height: 420 };
+
+  beforeEach(() => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 360 });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 640 });
+    Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, get: () => TALL.width });
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get: () => TALL.height });
+  });
+
+  it('with a stale rect from before a modal scrolled and the live target low, places it off the live target', () => {
+    const stale = { left: 100, top: 120, width: 160, height: 44 };
+    const live = { left: 100, top: 560, width: 160, height: 44 };
+    render(<Probe rect={stale} step={5} />);
+
+    act(() => {
+      askCaptionAway(live);
+    });
+
+    const spot = spotOf();
+    expect(spot.top + TALL.height <= live.top).toBe(true);
+  });
+});
