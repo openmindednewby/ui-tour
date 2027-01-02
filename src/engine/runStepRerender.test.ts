@@ -44,14 +44,14 @@ describe('runStep after an upload', () => {
     document.elementFromPoint = () => toast;
   });
 
-  it('with a late click target whose list re-renders under a toast, clicks the live row', async () => {
+  it('with a late click target whose list re-renders under a toast, refuses and clicks nothing', async () => {
     const clicks: boolean[] = [];
     document.addEventListener('click', (event) => clicks.push((event.target as Element).isConnected));
     scheduleLateRowThatRerenders();
 
     const outcome = await runStep(contextFor({ target: 'case-file', text: 'File', action: StepAction.Click, optional: true }));
 
-    expect({ kind: outcome.kind, clicks }).toEqual({ kind: StepOutcomeKind.Ready, clicks: [true] });
+    expect({ kind: outcome.kind, clicks }).toEqual({ kind: StepOutcomeKind.Refused, clicks: [] });
   });
 
 });

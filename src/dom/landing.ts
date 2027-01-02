@@ -74,21 +74,31 @@ function foreignControlOn(hit: Element, target: Element, own: Element | null): E
   return null;
 }
 
-/** True when something else than the tour itself lies over `target` at `point`. */
-export function isCovered(target: Element, point: Point): boolean {
-  if (!target.isConnected || typeof document.elementFromPoint !== 'function') return false;
+/** The element a real press at `point` lands on instead of `target`; null when `target` is topmost there or there is no layout. */
+export function coverOf(target: Element, point: Point): Element | null {
+  if (!target.isConnected || typeof document.elementFromPoint !== 'function') return null;
   const hit = hitAt(point);
-  return hit === null || !target.contains(hit);
+  return hit !== null && target.contains(hit) ? null : (hit ?? target);
 }
 
-/** Where a click at `point` lands on `target`, or the element that is in the way. */
-export function landingOf(target: Element, point: Point, mayBeCovered: boolean): Landing {
+/** True when the topmost element at `point`, as a real press finds it, is `target` or inside it. */
+export function isTopmostAt(target: Element, point: Point): boolean {
+  return coverOf(target, point) === null;
+}
+
+/** True when something else than the tour itself lies over `target` at `point`. */
+export function isCovered(target: Element, point: Point): boolean {
+  return coverOf(target, point) !== null;
+}
+
+/** Where a click at `point` lands on `target`, or the element that is in the way, whatever covers it. */
+export function landingOf(target: Element, point: Point): Landing {
   const own = onlyOwnControlOf(target);
   const direct = own !== null && isCheckable(own) && takesPointer(own) ? own : target;
   if (typeof document.elementFromPoint !== 'function') return { node: direct, blocker: null };
   const hit = hitAt(point);
   if (shadeOf(hit) !== null) return { node: null, blocker: hit };
-  if (hit === null || !target.contains(hit)) return mayBeCovered ? { node: direct, blocker: null } : { node: null, blocker: hit ?? target };
+  if (hit === null || !target.contains(hit)) return { node: null, blocker: hit ?? target };
   if (hit === target) return { node: direct, blocker: null };
   const foreign = foreignControlOn(hit, target, own);
   return foreign === null ? { node: hit, blocker: null } : { node: null, blocker: foreign };

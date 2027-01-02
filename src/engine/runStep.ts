@@ -13,7 +13,7 @@ import { waitForTarget } from '../dom/waitForTarget';
 import { bringIntoView } from '../dom/scrollPane';
 import { blockerOf, mayPick, refused } from './actRules';
 import type { StepRules } from './actRules';
-import { guardedAct, pressPoint, pressWithCursor, waitForPage } from './guardedAct';
+import { coverAfterCaption, guardedAct, pressPoint, pressWithCursor, waitForPage } from './guardedAct';
 import { waitsForUser } from './waitsForUser';
 import { pickText, toggle } from './pickAndToggle';
 import { press } from './pressStep';
@@ -115,9 +115,13 @@ function select(context: StepRunContext, node: Element): Promise<StepOutcome> {
 }
 
 function type(context: StepRunContext, node: Element): Promise<StepOutcome> {
+  const point = centreOf(node);
   return guardedAct(context, node, {
-    prepare: () => context.moveCursor(centreOf(node)),
+    pressAt: point,
+    prepare: () => context.moveCursor(point),
     act: async (live) => {
+      const cover = await coverAfterCaption(context, live, pressPoint(live, point));
+      if (cover !== null) return refused(cover);
       const mayGoOn = (): boolean => !context.isCancelled() && live.isConnected && blockerOf(context, live) === null;
       const done = await typeValue(live, substitute(context.step.value ?? '', context.vars), context.timing.typeMs, mayGoOn);
       if (context.isCancelled()) return CANCELLED;

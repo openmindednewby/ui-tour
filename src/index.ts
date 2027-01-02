@@ -16,6 +16,7 @@ export type { TourContextValue } from './context/TourContext';
 export { validateTours } from './validateTours';
 export type { TourValidation } from './validateTours';
 export { findTarget } from './dom/findTarget';
+export { isTopmostAt } from './dom/landing';
 export { isForbiddenClick, isForbiddenWrite, writePolicyOf } from './dom/forbidden';
 export { defaultTourLabels, formatLabel } from './labels';
 export type { FilledTourLabels, TourLabels } from './labels';
