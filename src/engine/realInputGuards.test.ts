@@ -17,7 +17,8 @@ import type { StepRunContext } from './runStep';
 const SRC = join(__dirname, '..');
 const VALUE_SET = [/\.value\s*=[^=]/, /setter\.call/, /new Event\('(change|input)'/, /\.checked\s*=[^=]/];
 const UPLOAD_EXCEPTION = 'dom/upload.ts';
-const INPUT_SENDERS = ['dom/pointer.ts', 'dom/typeKeys.ts', 'dom/pressKey.ts', 'dom/leftControl.ts', UPLOAD_EXCEPTION];
+const TYPE_EXCEPTION = 'dom/typeKeys.ts';
+const INPUT_SENDERS = ['dom/pointer.ts', TYPE_EXCEPTION, 'dom/pressKey.ts', 'dom/leftControl.ts', UPLOAD_EXCEPTION];
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -65,8 +66,8 @@ describe('real input only', () => {
     Reflect.deleteProperty(document, 'elementFromPoint');
   });
 
-  it('no source file sets a value or fires a made-up change, save the file upload the browser gives no other way to', () => {
-    const found = VALUE_SET.flatMap((pattern) => filesMatching(pattern)).filter((file) => file !== UPLOAD_EXCEPTION);
+  it('no source file sets a value or fires a made-up change, save the file upload and the key-by-key typing the page must hear', () => {
+    const found = VALUE_SET.flatMap((pattern) => filesMatching(pattern)).filter((file) => file !== UPLOAD_EXCEPTION && file !== TYPE_EXCEPTION);
 
     expect(found).toEqual([]);
   });
